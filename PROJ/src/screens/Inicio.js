@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useAlturaBarra } from '../components/BarraInferior';
+import { useAuth } from '../contexts/AuthContext';
+import { useMedicamentos } from '../contexts/medicamentosContext';
 import { cores } from '../styles/tema';
 import { estilosInicio } from '../styles/inicioStyles';
 
@@ -18,13 +19,6 @@ function saudacaoDoDia(h) {
   if (h < 18) return 'Boa tarde';
   return 'Boa noite';
 }
-
-const DOSES = [
-  { nome: 'Dipirona 500 mg', horario: '06:00', qtd: '1 comprimido' },
-  { nome: 'Losartana 50 mg', horario: '09:00', qtd: '1 comprimido' },
-  { nome: 'Metformina 850 mg', horario: '13:00', qtd: '1 comprimido' },
-  { nome: 'Sinvastatina 20 mg', horario: '21:00', qtd: '1 comprimido' },
-];
 
 function LinhaCard({ icone, cor, corFundo, titulo, subtitulo, onPress }) {
   return (
@@ -64,15 +58,18 @@ export default function Inicio({ navigation }) {
   const agora = new Date();
   const data = `${DIAS[agora.getDay()]} · ${agora.getDate()} DE ${MESES[agora.getMonth()]}`;
 
-  // índice da próxima dose a ser tomada (1 = "2 de 4")
-  const [indice, setIndice] = useState(1);
-  const total = DOSES.length;
-  const concluido = indice >= total;
-  const dose = DOSES[Math.min(indice, total - 1)];
+  // Nome vindo do banco (usuário logado). Sem nome, mostra só a saudação.
+  const { usuario } = useAuth();
+  const primeiroNome = (usuario?.nome ?? '').trim().split(/\s+/)[0];
+  const saudacao = primeiroNome
+    ? `${saudacaoDoDia(agora.getHours())}, ${primeiroNome}`
+    : saudacaoDoDia(agora.getHours());
 
-  const marcarTomado = () => {
-    if (!concluido) setIndice(indice + 1);
-  };
+  // Mesma lista da tela Medicamentos: marcar em uma atualiza a outra.
+  const { total, tomados, proximo: dose, carregando, erro, recarregar, marcarTomado } =
+    useMedicamentos();
+  const semMedicamentos = !carregando && !erro && total === 0;
+  const concluido = total > 0 && !dose;
 
   return (
     <SafeAreaView style={estilosInicio.container} edges={['top']}>
@@ -84,7 +81,7 @@ export default function Inicio({ navigation }) {
         <View style={estilosInicio.cabecalho}>
           <View style={{ flex: 1 }}>
             <Text style={estilosInicio.data}>{data}</Text>
-            <Text style={estilosInicio.saudacao}>{saudacaoDoDia(agora.getHours())}, Maria</Text>
+            <Text style={estilosInicio.saudacao}>{saudacao}</Text>
           </View>
           <Pressable
             style={estilosInicio.botaoAjustes}
@@ -103,48 +100,70 @@ export default function Inicio({ navigation }) {
             <View style={estilosInicio.heroRotulo}>
               <View style={estilosInicio.ponto} />
               <Text style={estilosInicio.heroRotuloTexto}>
-                {concluido ? 'TUDO CERTO' : 'PRÓXIMA DOSE'}
+                {carregando || erro || semMedicamentos
+                  ? 'MEDICAMENTOS'
+                  : concluido
+                    ? 'TUDO CERTO'
+                    : 'PRÓXIMA DOSE'}
               </Text>
             </View>
-            <Text style={estilosInicio.heroContagem}>
-              {Math.min(indice + 1, total)} de {total} hoje
-            </Text>
+            {total > 0 && (
+              <Text style={estilosInicio.heroContagem}>
+                {tomados} de {total} tomados
+              </Text>
+            )}
           </View>
 
-          <Text style={estilosInicio.heroNome}>
-            {concluido ? 'Doses de hoje concluídas' : dose.nome}
-          </Text>
-
-          {!concluido && (
-            <View style={estilosInicio.heroDetalhe}>
-              <Ionicons name="time-outline" size={16} color={cores.textoClaro} />
-              <Text style={estilosInicio.heroDetalheTexto}>
-                {dose.horario} · {dose.qtd}
+          {carregando ? (
+            <ActivityIndicator color={cores.branco} style={{ marginVertical: 16 }} />
+          ) : erro ? (
+            <>
+              <Text style={estilosInicio.heroNome}>Não foi possível carregar</Text>
+              <Pressable onPress={recarregar} style={estilosInicio.botaoTomado}>
+                <Ionicons name="refresh" size={22} color={cores.azulTinta} />
+                <Text style={estilosInicio.botaoTomadoTexto}>Tentar de novo</Text>
+              </Pressable>
+            </>
+          ) : semMedicamentos ? (
+            <Text style={estilosInicio.heroNome}>Nenhum medicamento cadastrado</Text>
+          ) : (
+            <>
+              <Text style={estilosInicio.heroNome}>
+                {concluido ? 'Doses de hoje concluídas' : dose.nome}
               </Text>
-            </View>
+
+              {!concluido && (
+                <View style={estilosInicio.heroDetalhe}>
+                  <Ionicons name="time-outline" size={16} color={cores.textoClaro} />
+                  <Text style={estilosInicio.heroDetalheTexto}>
+                    {dose.hora} · {dose.dose}
+                  </Text>
+                </View>
+              )}
+
+              <Pressable
+                onPress={() => dose && marcarTomado(dose.id)}
+                disabled={concluido}
+                style={({ pressed }) => [
+                  estilosInicio.botaoTomado,
+                  concluido && { opacity: 0.5 },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <Ionicons name="checkmark" size={22} color={cores.azulTinta} />
+                <Text style={estilosInicio.botaoTomadoTexto}>Marcar como tomado</Text>
+              </Pressable>
+
+              <View style={estilosInicio.progresso}>
+                {Array.from({ length: total }, (_, i) => (
+                  <View
+                    key={i}
+                    style={[estilosInicio.segmento, i < tomados && estilosInicio.segmentoAtivo]}
+                  />
+                ))}
+              </View>
+            </>
           )}
-
-          <Pressable
-            onPress={marcarTomado}
-            disabled={concluido}
-            style={({ pressed }) => [
-              estilosInicio.botaoTomado,
-              concluido && { opacity: 0.5 },
-              pressed && { opacity: 0.85 },
-            ]}
-          >
-            <Ionicons name="checkmark" size={22} color={cores.azulTinta} />
-            <Text style={estilosInicio.botaoTomadoTexto}>Marcar como tomado</Text>
-          </Pressable>
-
-          <View style={estilosInicio.progresso}>
-            {DOSES.map((_, i) => (
-              <View
-                key={i}
-                style={[estilosInicio.segmento, i <= indice && estilosInicio.segmentoAtivo]}
-              />
-            ))}
-          </View>
         </View>
 
         {/* Como você está hoje? */}
@@ -163,7 +182,13 @@ export default function Inicio({ navigation }) {
           cor="#2B7BD6"
           corFundo="#DCE8F7"
           titulo="Meus medicamentos"
-          subtitulo="4 remédios para hoje"
+          subtitulo={
+            carregando
+              ? 'Carregando...'
+              : total === 0
+                ? 'Nenhum medicamento cadastrado'
+                : `${total} ${total === 1 ? 'remédio' : 'remédios'} para hoje`
+          }
           onPress={() => navigation.navigate('Medicamentos')}
         />
 

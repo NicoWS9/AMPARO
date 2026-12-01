@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import FluxoEntrada from './src/screens/fluxoEntrada';
 import BarraInferior from './src/components/BarraInferior';
+import { MedicamentosProvider } from './src/contexts/medicamentosContext';
 
 // IMPORTAÇÕES DAS TELAS 
 import Inicio from './src/screens/Inicio';
@@ -54,6 +55,7 @@ const ESTILO_CARREGANDO = { flex: 1 };
 // Tudo o que o usuário vê DEPOIS de logar
 function AppLogado() {
   return (
+    <MedicamentosProvider>
     <NavigationContainer>
       <Tab.Navigator
         backBehavior="history"
@@ -70,6 +72,7 @@ function AppLogado() {
         <Tab.Screen name="Medicamentos" component={Medicamentos} />
       </Tab.Navigator>
     </NavigationContainer>
+    </MedicamentosProvider>
   );
 }
 

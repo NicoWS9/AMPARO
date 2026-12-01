@@ -93,8 +93,9 @@ export const api = {
   cadastrar,
   login,
   buscarUsuarioLogado,
-  // Estas duas ainda NÃO existem no servidor (ficam para a próxima parte):
-  listarMedicamentos: (usuarioId) =>
-    requisicao(`/medicamentos?usuarioId=${encodeURIComponent(usuarioId)}`),
-  marcarTomado: (id) => requisicao(`/medicamentos/${encodeURIComponent(id)}/tomar`, { metodo: 'POST' }),
+  // Remédios de hoje de quem está logado: { ok: true, medicamentos: [...] }
+  listarMedicamentos: () => requisicao('/medicamentos'),
+  // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
+  marcarTomado: (horarioId) =>
+    requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),
 };

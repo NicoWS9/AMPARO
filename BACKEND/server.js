@@ -1,4 +1,4 @@
-// Servidor do Amparo: CADASTRO e LOGIN (com token JWT).
+// Servidor do Amparo: CADASTRO, LOGIN (com token JWT) e MEDICAMENTOS.
 // Como rodar:  npm install  e depois  npm start
 import express from 'express';
 import cors from 'cors';
@@ -192,6 +192,70 @@ app.get('/me', autenticar, async (req, res) => {
   } catch (erro) {
     console.error('Erro no /me:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível carregar seus dados.' });
+  }
+});
+
+// ---------- Medicamentos ----------
+
+// GET /medicamentos  (rota protegida)
+// Devolve as doses de HOJE de quem está logado, em ordem de horário:
+//   { medicamentos: [{ id, medicamentoId, hora: '09:00', nome, dose, tomado }] }
+// `id` é o do HORÁRIO (um remédio com 2 horários vira 2 linhas, cada uma com seu botão).
+// Sem remédios cadastrados, devolve lista vazia (nunca erro).
+app.get('/medicamentos', autenticar, async (req, res) => {
+  try {
+    const [linhas] = await pool.execute(
+      `SELECT h.id            AS id,
+              m.id            AS medicamentoId,
+              TIME_FORMAT(h.horario, '%H:%i') AS hora,
+              m.nome          AS nome,
+              m.dosagem       AS dose,
+              (r.status = 'tomado') AS tomado
+         FROM medicamentos m
+         JOIN horarios_medicamento h ON h.medicamento_id = m.id
+         LEFT JOIN registros_dose r ON r.horario_id = h.id AND r.data = CURDATE()
+        WHERE m.usuario_id = ? AND m.ativo = 1
+        ORDER BY h.horario, m.nome`,
+      [req.usuario.id]
+    );
+    res.json({ medicamentos: linhas.map((l) => ({ ...l, tomado: Boolean(l.tomado) })) });
+  } catch (erro) {
+    console.error('Erro ao listar medicamentos:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível carregar os medicamentos.' });
+  }
+});
+
+// POST /medicamentos/doses/:horarioId/tomar  (rota protegida)
+// Marca a dose de hoje como tomada. Pode apertar duas vezes: o resultado é o mesmo.
+app.post('/medicamentos/doses/:horarioId/tomar', autenticar, async (req, res) => {
+  const horarioId = Number(req.params.horarioId);
+  if (!Number.isInteger(horarioId) || horarioId <= 0) {
+    return res.status(400).json({ erro: 'Dose inválida.' });
+  }
+
+  try {
+    // Só deixa marcar um horário que pertence a quem está logado
+    const [achados] = await pool.execute(
+      `SELECT h.id
+         FROM horarios_medicamento h
+         JOIN medicamentos m ON m.id = h.medicamento_id
+        WHERE h.id = ? AND m.usuario_id = ?`,
+      [horarioId, req.usuario.id]
+    );
+    if (achados.length === 0) {
+      return res.status(404).json({ erro: 'Dose não encontrada.' });
+    }
+
+    await pool.execute(
+      `INSERT INTO registros_dose (horario_id, data, status)
+       VALUES (?, CURDATE(), 'tomado')
+       ON DUPLICATE KEY UPDATE status = 'tomado', registrado_em = CURRENT_TIMESTAMP`,
+      [horarioId]
+    );
+    res.json({ id: horarioId, tomado: true });
+  } catch (erro) {
+    console.error('Erro ao marcar dose:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível marcar como tomado.' });
   }
 });
 
