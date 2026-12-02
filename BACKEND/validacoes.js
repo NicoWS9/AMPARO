@@ -20,18 +20,23 @@ function emailValido(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
-// Data no formato AAAA-MM-DD, que exista de verdade, a partir de 1900 e que não seja no futuro
-function dataValida(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return false;
+// Data no formato AAAA-MM-DD que exista de verdade (não aceita 2025-02-30). Devolve a data ou null.
+function dataReal(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof iso === 'string' ? iso : '');
+  if (!m) return null;
   const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (ano < 1900) return false;
   const data = new Date(ano, mes - 1, dia);
-  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) {
-    return false;
-  }
-  return data <= new Date();
+  const confere = data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia;
+  return confere ? data : null;
 }
+
+// Data de nascimento: real, a partir de 1900 e que não seja no futuro
+function dataValida(iso) {
+  const data = dataReal(iso);
+  return !!data && data.getFullYear() >= 1900 && data <= new Date();
+}
+
+const horaValida = (h) => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
 
 // Recebe o corpo do pedido (o que o app mandou) e devolve:
 //   campos - mensagens de erro por campo ({} se estiver tudo certo)
@@ -103,6 +108,73 @@ export function validarCadastro(corpo) {
     },
   };
 }
+
+// Novo remédio. O app manda:
+//   { nome, quantidade: 1..10, horarios: ['08:00', '21:00'], dias: null (todos) ou [0..6] (0 = domingo) }
+// Devolve { campos, dados: { nome, dosagem: '2 comprimidos', horarios, diasSemana: '1,3' ou null } }
+export function validarMedicamento(corpo) {
+  const c = corpo && typeof corpo === 'object' ? corpo : {};
+  const campos = {};
+
+  const nome = texto(c.nome);
+  if (nome.length < 2) campos.nome = 'Digite o nome do remédio.';
+  else if (nome.length > 100) campos.nome = 'O nome pode ter no máximo 100 caracteres.';
+
+  const quantidade = c.quantidade;
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 10) {
+    campos.quantidade = 'Escolha de 1 a 10 por vez.';
+  }
+
+  const horarios = Array.isArray(c.horarios) ? c.horarios : [];
+  if (horarios.length === 0 || horarios.length > 12 || !horarios.every(horaValida)
+      || new Set(horarios).size !== horarios.length) {
+    campos.horarios = 'Adicione pelo menos um horário (sem repetir).';
+  }
+
+  let diasSemana = null;
+  if (c.dias !== null && c.dias !== undefined) {
+    const dias = Array.isArray(c.dias) ? c.dias : [];
+    const diaValido = (d) => Number.isInteger(d) && d >= 0 && d <= 6;
+    if (dias.length === 0 || !dias.every(diaValido) || new Set(dias).size !== dias.length) {
+      campos.dias = 'Escolha pelo menos um dia.';
+    } else {
+      diasSemana = [...dias].sort().join(',');
+    }
+  }
+
+  return {
+    campos,
+    dados: {
+      nome,
+      dosagem: `${quantidade} ${quantidade === 1 ? 'comprimido' : 'comprimidos'}`,
+      horarios: [...horarios].sort(),
+      diasSemana,
+    },
+  };
+}
+
+// Novo compromisso. O app manda: { titulo, local (ou null), data: 'AAAA-MM-DD', hora: 'HH:MM' }
+// "Não pode ser no passado" quem confere é o app, que sabe o dia de hoje da pessoa.
+export function validarCompromisso(corpo) {
+  const c = corpo && typeof corpo === 'object' ? corpo : {};
+  const campos = {};
+
+  const titulo = texto(c.titulo);
+  const local = texto(c.local);
+  const data = texto(c.data);
+  const hora = texto(c.hora);
+
+  if (titulo.length < 2) campos.titulo = 'Diga o que é o compromisso.';
+  else if (titulo.length > 100) campos.titulo = 'Pode ter no máximo 100 caracteres.';
+  if (local.length > 100) campos.local = 'Pode ter no máximo 100 caracteres.';
+  if (!dataReal(data)) campos.data = 'Data inválida.';
+  if (!horaValida(hora)) campos.hora = 'Hora inválida.';
+
+  return { campos, dados: { titulo, local: local || null, data, hora } };
+}
+
+// Para o GET /agenda: o primeiro dia da semana que o app quer ver ('AAAA-MM-DD')
+export const dataDaAgendaValida = (iso) => !!dataReal(iso);
 
 // Login: a pessoa pode entrar com o TELEFONE (obrigatório no cadastro) ou com o E-MAIL.
 // Devolve:

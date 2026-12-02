@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -71,6 +72,15 @@ export default function Inicio({ navigation }) {
   const semMedicamentos = !carregando && !erro && total === 0;
   const concluido = total > 0 && !dose;
 
+  // Depois de marcar, o cartão já mostra a PRÓXIMA dose. Um toque duplo (comum)
+  // marcaria essa também: por isso ignora toques até 1,5 s depois do anterior.
+  const ultimoToque = useRef(0);
+  const tomarDose = () => {
+    if (Date.now() - ultimoToque.current < 1500) return;
+    ultimoToque.current = Date.now();
+    marcarTomado(dose.id);
+  };
+
   return (
     <SafeAreaView style={estilosInicio.container} edges={['top']}>
       <ScrollView
@@ -142,7 +152,7 @@ export default function Inicio({ navigation }) {
               )}
 
               <Pressable
-                onPress={() => dose && marcarTomado(dose.id)}
+                onPress={tomarDose}
                 disabled={concluido}
                 style={({ pressed }) => [
                   estilosInicio.botaoTomado,

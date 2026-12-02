@@ -14,6 +14,8 @@ import Inicio from './src/screens/Inicio';
 import Agenda from './src/screens/agenda';
 import Perfil from './src/screens/perfil';
 import Medicamentos from './src/screens/medicamentos';
+import NovoMedicamento from './src/screens/novoMedicamento';
+import NovoCompromisso from './src/screens/novoCompromisso';
 import Exercicios from './src/screens/exercicios';
 import Emergencia from './src/screens/emergencia';
 import Contatos from './src/screens/contatos';
@@ -70,6 +72,8 @@ function AppLogado() {
         ))}
         {/* Sem options: usa headerShown: false do navegador (sem barra branca) */}
         <Tab.Screen name="Medicamentos" component={Medicamentos} />
+        <Tab.Screen name="NovoMedicamento" component={NovoMedicamento} />
+        <Tab.Screen name="NovoCompromisso" component={NovoCompromisso} />
       </Tab.Navigator>
     </NavigationContainer>
     </MedicamentosProvider>

@@ -1,11 +1,17 @@
-// Servidor do Amparo: CADASTRO, LOGIN (com token JWT) e MEDICAMENTOS.
+// Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS e AGENDA.
 // Como rodar:  npm install  e depois  npm start
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool } from './db.js'; // o db.js também carrega o .env
-import { validarCadastro, validarLogin } from './validacoes.js';
+import {
+  validarCadastro,
+  validarLogin,
+  validarMedicamento,
+  validarCompromisso,
+  dataDaAgendaValida,
+} from './validacoes.js';
 
 // Segredo que "assina" os tokens. Fica no .env, nunca no código.
 // Quem não conhece o segredo não consegue criar nem alterar um token.
@@ -55,7 +61,6 @@ const dadosPublicos = (u) => ({
 // ---------- Cadastro ----------
 
 // Grava uma pessoa na tabela usuarios e devolve o id novo.
-// `conexao` é a conexão da transação em andamento.
 async function inserirUsuario(conexao, dados, senhaHash) {
   const [resultado] = await conexao.execute(
     `INSERT INTO usuarios (nome, telefone, email, senha_hash, perfil, data_nascimento)
@@ -65,7 +70,7 @@ async function inserirUsuario(conexao, dados, senhaHash) {
   return resultado.insertId;
 }
 
-// Mensagem para cada coluna UNIQUE da tabela usuarios (nome do índice no MySQL -> mensagem)
+// Mensagem para cada coluna UNIQUE da tabela usuarios de duplicata
 const MENSAGENS_DUPLICADO = {
   telefone: 'Esse telefone já está cadastrado.',
   email: 'Esse e-mail já está cadastrado.',
@@ -215,6 +220,8 @@ app.get('/medicamentos', autenticar, async (req, res) => {
          JOIN horarios_medicamento h ON h.medicamento_id = m.id
          LEFT JOIN registros_dose r ON r.horario_id = h.id AND r.data = CURDATE()
         WHERE m.usuario_id = ? AND m.ativo = 1
+          -- só os remédios de hoje: todos os dias (NULL) ou hoje está na lista (0 = domingo)
+          AND (m.dias_semana IS NULL OR FIND_IN_SET(DAYOFWEEK(CURDATE()) - 1, m.dias_semana))
         ORDER BY h.horario, m.nome`,
       [req.usuario.id]
     );
@@ -222,6 +229,44 @@ app.get('/medicamentos', autenticar, async (req, res) => {
   } catch (erro) {
     console.error('Erro ao listar medicamentos:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível carregar os medicamentos.' });
+  }
+});
+
+// POST /medicamentos  (rota protegida)
+// Cadastra um remédio de quem está logado. Corpo: veja validarMedicamento (validacoes.js).
+// Grava o remédio e os horários numa transação: ou grava tudo, ou nada.
+app.post('/medicamentos', autenticar, async (req, res) => {
+  const { campos, dados } = validarMedicamento(req.body);
+  if (Object.keys(campos).length > 0) {
+    return res.status(400).json({ erro: 'Confira os dados do remédio.', campos });
+  }
+
+  let conexao;
+  try {
+    conexao = await pool.getConnection();
+    await conexao.beginTransaction();
+
+    const [resultado] = await conexao.execute(
+      'INSERT INTO medicamentos (usuario_id, nome, dosagem, dias_semana) VALUES (?, ?, ?, ?)',
+      [req.usuario.id, dados.nome, dados.dosagem, dados.diasSemana]
+    );
+    const medicamentoId = resultado.insertId;
+
+    // Um "(?, ?)" por horário, tudo num INSERT só
+    await conexao.execute(
+      `INSERT INTO horarios_medicamento (medicamento_id, horario)
+       VALUES ${dados.horarios.map(() => '(?, ?)').join(', ')}`,
+      dados.horarios.flatMap((hora) => [medicamentoId, hora])
+    );
+
+    await conexao.commit();
+    res.status(201).json({ id: medicamentoId });
+  } catch (erro) {
+    if (conexao) await conexao.rollback().catch(() => {});
+    console.error('Erro ao cadastrar medicamento:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível salvar o remédio. Tente de novo.' });
+  } finally {
+    if (conexao) conexao.release();
   }
 });
 
@@ -256,6 +301,68 @@ app.post('/medicamentos/doses/:horarioId/tomar', autenticar, async (req, res) =>
   } catch (erro) {
     console.error('Erro ao marcar dose:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível marcar como tomado.' });
+  }
+});
+
+// ---------- Agenda ----------
+
+// GET /agenda?de=AAAA-MM-DD  (rota protegida)
+// Tudo o que a tela Agenda precisa para os 7 dias a partir de `de` (o "hoje" do celular):
+//   medicamentos: [{ hora, nome, dose, dias: null (todos os dias) ou [0..6] }]  -> o app espalha pelos dias
+//   compromissos: [{ id, titulo, local, data: 'AAAA-MM-DD', hora }]            -> só os desses 7 dias
+app.get('/agenda', autenticar, async (req, res) => {
+  const de = req.query.de;
+  if (!dataDaAgendaValida(de)) {
+    return res.status(400).json({ erro: 'Data inválida.' });
+  }
+
+  try {
+    const [remedios] = await pool.execute(
+      `SELECT TIME_FORMAT(h.horario, '%H:%i') AS hora, m.nome, m.dosagem AS dose, m.dias_semana
+         FROM medicamentos m
+         JOIN horarios_medicamento h ON h.medicamento_id = m.id
+        WHERE m.usuario_id = ? AND m.ativo = 1`,
+      [req.usuario.id]
+    );
+    // DATE_FORMAT: sem ele o mysql2 devolve um Date, que vira texto em UTC e pode mudar de dia
+    const [compromissos] = await pool.execute(
+      `SELECT id, titulo, local, DATE_FORMAT(data, '%Y-%m-%d') AS data, TIME_FORMAT(hora, '%H:%i') AS hora
+         FROM compromissos
+        WHERE usuario_id = ? AND data BETWEEN ? AND DATE_ADD(?, INTERVAL 6 DAY)
+        ORDER BY data, hora`,
+      [req.usuario.id, de, de]
+    );
+
+    res.json({
+      medicamentos: remedios.map(({ dias_semana, ...r }) => ({
+        ...r,
+        dias: dias_semana === null ? null : dias_semana.split(',').map(Number),
+      })),
+      compromissos,
+    });
+  } catch (erro) {
+    console.error('Erro na agenda:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível carregar a agenda.' });
+  }
+});
+
+// POST /compromissos  (rota protegida)
+// Corpo: veja validarCompromisso (validacoes.js). Responde { id }.
+app.post('/compromissos', autenticar, async (req, res) => {
+  const { campos, dados } = validarCompromisso(req.body);
+  if (Object.keys(campos).length > 0) {
+    return res.status(400).json({ erro: 'Confira os dados do compromisso.', campos });
+  }
+
+  try {
+    const [resultado] = await pool.execute(
+      'INSERT INTO compromissos (usuario_id, titulo, local, data, hora) VALUES (?, ?, ?, ?, ?)',
+      [req.usuario.id, dados.titulo, dados.local, dados.data, dados.hora]
+    );
+    res.status(201).json({ id: resultado.insertId });
+  } catch (erro) {
+    console.error('Erro ao salvar compromisso:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível salvar o compromisso. Tente de novo.' });
   }
 });
 

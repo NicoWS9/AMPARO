@@ -92,9 +92,7 @@ export default function Medicamentos({ navigation }) {
           </View>
 
           <Pressable
-            onPress={() => {
-              // TODO: abrir tela de cadastro de medicamento
-            }}
+            onPress={() => navigation.navigate('NovoMedicamento')}
             style={[estilos.botaoCircular, estilos.botaoAdicionar]}
             accessibilityRole="button"
             accessibilityLabel="Adicionar medicamento"

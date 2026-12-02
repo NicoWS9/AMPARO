@@ -95,6 +95,22 @@ export const api = {
   buscarUsuarioLogado,
   // Remédios de hoje de quem está logado: { ok: true, medicamentos: [...] }
   listarMedicamentos: () => requisicao('/medicamentos'),
+  // Cadastra um remédio. Devolve { ok: true, id } ou { ok: false, erro, campos }
+  criarMedicamento: (dados) =>
+    requisicao('/medicamentos', {
+      metodo: 'POST',
+      corpo: dados,
+      erroPadrao: 'Não foi possível salvar o remédio. Tente de novo.',
+    }),
+  // Agenda dos 7 dias a partir de `de` ('AAAA-MM-DD'): { ok: true, medicamentos, compromissos }
+  buscarAgenda: (de) => requisicao(`/agenda?de=${encodeURIComponent(de)}`),
+  // Cadastra uma consulta/compromisso. Devolve { ok: true, id } ou { ok: false, erro, campos }
+  criarCompromisso: (dados) =>
+    requisicao('/compromissos', {
+      metodo: 'POST',
+      corpo: dados,
+      erroPadrao: 'Não foi possível salvar o compromisso. Tente de novo.',
+    }),
   // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
   marcarTomado: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),

@@ -9,7 +9,7 @@ import { estilosBarraInferior } from '../styles/BarraInferiorStyles';
 
 
 // Altura total ocupada pela barra flutuante (barra + margem inferior).
-// Use nas telas para reservar espaço no fim do conteúdo.
+// Usado nas telas para reservar espaço no fim do conteúdo.
 export function useAlturaBarra() {
   const insets = useSafeAreaInsets();
   return BARRA_ALTURA + Math.max(insets.bottom, 10);

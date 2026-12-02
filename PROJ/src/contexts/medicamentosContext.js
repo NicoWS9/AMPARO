@@ -2,15 +2,15 @@
 // A tela Início e a tela Medicamentos leem desta mesma lista, então quando
 // você marca "tomado" em uma, a outra já aparece atualizada.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import { api } from '../services/api';
-import { useAuth } from './AuthContext';
 
 const MedicamentosContext = createContext(null);
 
+// Este provider só existe enquanto alguém está logado (fica dentro do AppLogado, no App.js):
+// ao sair, ele some junto com a lista, então não precisa limpar nada.
 export function MedicamentosProvider({ children }) {
-  const { usuario } = useAuth();
   const [medicamentos, setMedicamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null); // mensagem quando não deu para falar com o servidor
@@ -28,23 +28,20 @@ export function MedicamentosProvider({ children }) {
       setMedicamentos([]);
       setErro(resposta.erro);
     } else {
-      // Se o banco devolver null (ou qualquer coisa que não seja lista), vira "nenhum medicamento".
-      setMedicamentos(Array.isArray(resposta.medicamentos) ? resposta.medicamentos : []);
+      setMedicamentos(resposta.medicamentos);
     }
     setCarregando(false);
   }, []);
 
-  // Carrega quando alguém entra e limpa quando sai
+  // Carrega ao entrar e de novo sempre que o app volta para a tela:
+  // o celular deixa o app aberto de um dia para o outro, e a lista de ontem não pode aparecer hoje.
   useEffect(() => {
-    if (!usuario?.id) {
-      pedidoAtual.current++;
-      setMedicamentos([]);
-      setErro(null);
-      setCarregando(false);
-      return;
-    }
     recarregar();
-  }, [usuario?.id, recarregar]);
+    const assinatura = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') recarregar();
+    });
+    return () => assinatura.remove();
+  }, [recarregar]);
 
   // Marca a dose como tomada: a tela muda na hora e o servidor é avisado em seguida.
   // Se o servidor recusar, desfaz e avisa a pessoa.

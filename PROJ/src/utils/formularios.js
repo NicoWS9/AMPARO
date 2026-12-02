@@ -29,20 +29,39 @@ export function formatarData(texto) {
   return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
 }
 
-// Data real (não aceita 31/02), a partir de 1900 e que não seja no futuro
-export function dataValida(texto, hoje = new Date()) {
+// 'DD/MM/AAAA' de uma data que existe de verdade (não aceita 31/02). Devolve a data ou null.
+function dataReal(texto) {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto);
-  if (!m) return false;
-  const dia = Number(m[1]);
-  const mes = Number(m[2]);
-  const ano = Number(m[3]);
-  if (ano < 1900) return false;
+  if (!m) return null;
+  const [dia, mes, ano] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const data = new Date(ano, mes - 1, dia);
-  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) {
-    return false;
-  }
-  return data <= hoje;
+  const confere = data.getFullYear() === ano && data.getMonth() === mes - 1 && data.getDate() === dia;
+  return confere ? data : null;
 }
+
+// Data de nascimento: real, a partir de 1900 e que não seja no futuro
+export function dataValida(texto, hoje = new Date()) {
+  const data = dataReal(texto);
+  return !!data && data.getFullYear() >= 1900 && data <= hoje;
+}
+
+// Data de compromisso: real e de hoje em diante
+export function dataNaoPassada(texto, hoje = new Date()) {
+  const data = dataReal(texto);
+  return !!data && data >= new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+}
+
+// 1430 -> 14:30
+export function formatarHora(texto) {
+  const d = somenteNumeros(texto).slice(0, 4);
+  return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2)}`;
+}
+
+export const horaValida = (texto) => /^([01]\d|2[0-3]):[0-5]\d$/.test(texto);
+
+// Data do celular -> '2026-12-01' (o dia local, não o de UTC)
+export const isoDoDia = (data) =>
+  `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
 
 // 25/12/1950 -> 1950-12-25 (o formato que o MySQL espera na coluna DATE)
 export function dataParaISO(texto) {
@@ -84,3 +103,45 @@ export function montarDadosBasicos({ nome, telefone, email, senha }) {
     senha,
   };
 }
+
+// ---------- Novo remédio ----------
+
+// 7 -> '07'
+export const doisDigitos = (n) => String(n).padStart(2, '0');
+
+// Mensagens de erro do formulário de remédio ({} se estiver tudo certo)
+export function validarMedicamento({ nome, horarios, todosOsDias, dias }) {
+  const erros = {};
+  if (nome.trim().length < 2) erros.nome = 'Digite o nome do remédio.';
+  if (horarios.length === 0) erros.horarios = 'Adicione pelo menos um horário.';
+  if (!todosOsDias && dias.length === 0) erros.dias = 'Escolha pelo menos um dia.';
+  return erros;
+}
+
+// Os dados no formato que o servidor espera (POST /medicamentos)
+export function montarMedicamento({ nome, quantidade, horarios, todosOsDias, dias }) {
+  return {
+    nome: nome.trim(),
+    quantidade,
+    horarios, // ['08:00', '21:00']
+    dias: todosOsDias ? null : dias, // null = todos os dias; senão [0..6], 0 = domingo
+  };
+}
+
+
+// ---------- Novo compromisso (agenda) ----------
+
+export function validarCompromisso({ titulo, data, hora }) {
+  const erros = {};
+  if (titulo.trim().length < 2) erros.titulo = 'Diga o que é. Ex.: Cardiologista';
+  if (!dataNaoPassada(data)) erros.data = 'Digite uma data de hoje em diante. Ex.: 25/12/2026';
+  if (!horaValida(hora)) erros.hora = 'Digite a hora. Ex.: 14:30';
+  return erros;
+}
+
+export const montarCompromisso = ({ titulo, local, data, hora }) => ({
+  titulo: titulo.trim(),
+  local: local.trim() || null,
+  data: dataParaISO(data),
+  hora,
+});
