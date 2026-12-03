@@ -47,38 +47,8 @@ export const estilosNovoMedicamento = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Horários já adicionados
-  linhaHorario: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COR.marinho,
-    borderRadius: 14,
-    paddingLeft: 18,
-    paddingRight: 8,
-    height: 56,
-    marginBottom: 8,
-  },
-  textoHorario: { fontFamily: fonteSerifada, fontSize: 24, fontWeight: '700', color: COR.branco },
-  botaoRemover: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    height: 42,
-  },
-  textoRemover: { color: COR.branco, fontSize: 14, fontWeight: '700' },
-
-  // Escolha de um horário novo
-  seletor: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: BORDA_BEGE,
-    borderRadius: 16,
-    padding: 16,
-  },
+  // Primeira dose do dia
+  seletor: { backgroundColor: COR.branco, borderRadius: 16, padding: 16 },
   seletorDica: { fontSize: 13, color: COR.textoSuave, marginBottom: 10 },
   relogio: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12 },
   coluna: { alignItems: 'center', gap: 8 },
@@ -98,15 +68,39 @@ export const estilosNovoMedicamento = StyleSheet.create({
   },
   doisPontos: { fontFamily: fonteSerifada, fontSize: 32, fontWeight: '700', color: COR.marinho },
   legenda: { fontSize: 12, color: COR.textoSuave },
-  botaoAdicionar: {
-    ...contorno,
-    flexDirection: 'row',
-    gap: 8,
-    height: 54,
-    borderRadius: 14,
-    marginTop: 16,
+
+  // De quanto em quanto tempo (2 por linha; "1 vez por dia" ocupa a linha toda)
+  subrotulo: { fontSize: 13, color: COR.textoSuave, marginBottom: 10 },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  opcaoGrade: { flexBasis: '40%', height: 56 },
+  opcaoInteira: { flexBasis: '100%' },
+
+  // Resumo azul com os horários calculados
+  resumo: { backgroundColor: COR.marinho, borderRadius: 20, padding: 18, gap: 14 },
+  resumoTopo: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  resumoTitulo: { flex: 1, fontSize: 15, fontWeight: '700', color: COR.progresso },
+  resumoSelo: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    color: COR.branco,
+    fontSize: 13,
+    fontWeight: '700',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    overflow: 'hidden',
   },
-  textoAdicionar: { fontSize: 17, fontWeight: '700', color: COR.marinho },
+  resumoHorarios: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  resumoHorario: {
+    flexBasis: '30%',
+    flexGrow: 1,
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 12,
+    paddingVertical: 10,
+  },
+  resumoHora: { fontFamily: fonteSerifada, fontSize: 22, fontWeight: '700', color: COR.branco },
+  resumoPeriodo: { fontSize: 12, fontWeight: '700', color: COR.progresso },
+  resumoRodape: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
 
   // Dias
   linhaBotoes: { flexDirection: 'row', gap: 10 },

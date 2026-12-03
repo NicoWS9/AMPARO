@@ -109,21 +109,41 @@ export function montarDadosBasicos({ nome, telefone, email, senha }) {
 // 7 -> '07'
 export const doisDigitos = (n) => String(n).padStart(2, '0');
 
+// Os horários do dia a partir da primeira dose e do intervalo (em horas), na ordem em que são tomados:
+//   calcularHorarios(8, 0, 8)  -> ['08:00', '16:00', '00:00']
+//   calcularHorarios(7, 30, 24) -> ['07:30']
+export function calcularHorarios(hora, minuto, intervalo) {
+  return Array.from(
+    { length: 24 / intervalo },
+    (_, i) => `${doisDigitos((hora + i * intervalo) % 24)}:${doisDigitos(minuto)}`
+  );
+}
+
+// '16:00' -> 'tarde'
+export function periodoDoDia(horario) {
+  const h = Number(horario.slice(0, 2));
+  if (h < 6) return 'madrugada';
+  if (h < 12) return 'manhã';
+  if (h < 18) return 'tarde';
+  return 'noite';
+}
+
 // Mensagens de erro do formulário de remédio ({} se estiver tudo certo)
-export function validarMedicamento({ nome, horarios, todosOsDias, dias }) {
+export function validarMedicamento({ nome, intervalo, todosOsDias, dias }) {
   const erros = {};
   if (nome.trim().length < 2) erros.nome = 'Digite o nome do remédio.';
-  if (horarios.length === 0) erros.horarios = 'Adicione pelo menos um horário.';
+  if (!intervalo) erros.intervalo = 'Escolha de quanto em quanto tempo, como na receita.';
   if (!todosOsDias && dias.length === 0) erros.dias = 'Escolha pelo menos um dia.';
   return erros;
 }
 
-// Os dados no formato que o servidor espera (POST /medicamentos)
-export function montarMedicamento({ nome, quantidade, horarios, todosOsDias, dias }) {
+// Os dados no formato que o servidor espera (POST /medicamentos).
+// O servidor só recebe a lista de horários: quem calcula é o app.
+export function montarMedicamento({ nome, quantidade, hora, minuto, intervalo, todosOsDias, dias }) {
   return {
     nome: nome.trim(),
     quantidade,
-    horarios, // ['08:00', '21:00']
+    horarios: calcularHorarios(Math.min(Number(hora) || 0, 23), Math.min(Number(minuto) || 0, 59), intervalo),
     dias: todosOsDias ? null : dias, // null = todos os dias; senão [0..6], 0 = domingo
   };
 }

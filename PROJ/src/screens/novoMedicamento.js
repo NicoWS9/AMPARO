@@ -10,9 +10,20 @@ import { useMedicamentos } from '../contexts/medicamentosContext';
 import { api } from '../services/api';
 import { corMedicamentos as COR, estilosMedicamentos } from '../styles/medicamentosStyles';
 import { estilosNovoMedicamento as estilos } from '../styles/novoMedicamentoStyles';
-import { somenteNumeros, doisDigitos, validarMedicamento, montarMedicamento } from '../utils/formularios';
+import {
+  somenteNumeros,
+  doisDigitos,
+  calcularHorarios,
+  periodoDoDia,
+  validarMedicamento,
+  montarMedicamento,
+} from '../utils/formularios';
 
-const VAZIO = { nome: '', quantidade: 1, horarios: [], todosOsDias: true, dias: [] };
+// hora/minuto: a primeira dose do dia. intervalo: de quantas em quantas horas (null = ainda não escolheu)
+const VAZIO = { nome: '', quantidade: 1, hora: '08', minuto: '00', intervalo: null, todosOsDias: true, dias: [] };
+
+// As opções da receita, em horas. 24 = 1 vez por dia
+const INTERVALOS = [4, 6, 8, 12, 24];
 
 // 0 = domingo, igual ao getDay() do JavaScript e ao que o servidor grava
 const DIAS = [
@@ -93,19 +104,10 @@ function Formulario({ navigation, aoSalvar }) {
   });
   const { dados, erros, mudar } = form;
 
-  const [hora, setHora] = useState('08');
-  const [minuto, setMinuto] = useState('00');
-  const [erroHorario, setErroHorario] = useState('');
-  const novoHorario = `${doisDigitos(limitar(hora, 23))}:${doisDigitos(limitar(minuto, 59))}`;
-
-  const adicionarHorario = () => {
-    if (dados.horarios.includes(novoHorario)) {
-      setErroHorario('Esse horário já está na lista.');
-      return;
-    }
-    setErroHorario('');
-    mudar('horarios', [...dados.horarios, novoHorario].sort()); // 'HH:MM' em ordem de texto = ordem do relógio
-  };
+  // Os horários que o Amparo vai lembrar, calculados na hora (mesma conta que vai para o servidor)
+  const horarios = dados.intervalo
+    ? calcularHorarios(limitar(dados.hora, 23), limitar(dados.minuto, 59), dados.intervalo)
+    : [];
 
   const alternarDia = (numero) =>
     mudar(
@@ -184,47 +186,73 @@ function Formulario({ navigation, aoSalvar }) {
           {erros.quantidade ? <Text style={estilos.erro}>{erros.quantidade}</Text> : null}
         </View>
 
-        {/* Horários */}
+        {/* Primeira dose do dia */}
         <View>
-          <Text style={estilos.rotulo}>Horários</Text>
-          {dados.horarios.map((h) => (
-            <View key={h} style={estilos.linhaHorario}>
-              <Text style={estilos.textoHorario}>{h}</Text>
-              <Pressable
-                onPress={() => mudar('horarios', dados.horarios.filter((x) => x !== h))}
-                style={estilos.botaoRemover}
-                accessibilityRole="button"
-                accessibilityLabel={`Remover ${h}`}
-              >
-                <Ionicons name="close" size={18} color={COR.branco} />
-                <Text style={estilos.textoRemover}>Remover</Text>
-              </Pressable>
-            </View>
-          ))}
-
+          <Text style={estilos.rotulo}>Primeira dose do dia</Text>
           <View style={estilos.seletor}>
-            <Text style={estilos.seletorDica}>Digite a hora ou use os botões</Text>
+            <Text style={estilos.seletorDica}>A que horas você toma o primeiro comprimido?</Text>
             <View style={estilos.relogio}>
-              <ColunaRelogio valor={hora} setValor={setHora} maximo={23} passo={1} legenda="hora" />
+              <ColunaRelogio
+                valor={dados.hora}
+                setValor={(v) => mudar('hora', v)}
+                maximo={23}
+                passo={1}
+                legenda="hora"
+              />
               <Text style={estilos.doisPontos}>:</Text>
-              <ColunaRelogio valor={minuto} setValor={setMinuto} maximo={59} passo={5} legenda="minutos" />
+              <ColunaRelogio
+                valor={dados.minuto}
+                setValor={(v) => mudar('minuto', v)}
+                maximo={59}
+                passo={5}
+                legenda="minutos"
+              />
             </View>
-            <Pressable
-              onPress={adicionarHorario}
-              style={estilos.botaoAdicionar}
-              accessibilityRole="button"
-              accessibilityLabel={`Adicionar ${novoHorario}`}
-            >
-              <Ionicons name="add" size={22} color={COR.marinho} />
-              <Text style={estilos.textoAdicionar}>Adicionar {novoHorario.replace(':', ' : ')}</Text>
-            </Pressable>
           </View>
-          {erroHorario || erros.horarios ? (
+        </View>
+
+        {/* De quanto em quanto tempo */}
+        <View>
+          <Text style={[estilos.rotulo, { marginBottom: 0 }]}>De quanto em quanto tempo?</Text>
+          <Text style={estilos.subrotulo}>Igual está na receita do médico</Text>
+          <View style={estilos.grade}>
+            {INTERVALOS.map((h) => (
+              <Opcao
+                key={h}
+                texto={h === 24 ? '1 vez por dia' : `De ${h} em ${h} horas`}
+                ativo={dados.intervalo === h}
+                onPress={() => mudar('intervalo', h)}
+                estilo={[estilos.opcao, estilos.opcaoGrade, h === 24 && estilos.opcaoInteira]}
+              />
+            ))}
+          </View>
+          {erros.intervalo ? (
             <Text accessibilityLiveRegion="polite" style={estilos.erro}>
-              {erroHorario || erros.horarios}
+              {erros.intervalo}
             </Text>
           ) : null}
         </View>
+
+        {/* Resumo: os horários que o app calculou */}
+        {horarios.length > 0 && (
+          <View style={estilos.resumo} accessibilityLiveRegion="polite">
+            <View style={estilos.resumoTopo}>
+              <Text style={estilos.resumoTitulo}>O Amparo vai te lembrar às:</Text>
+              <Text style={estilos.resumoSelo}>
+                {horarios.length === 1 ? '1 vez por dia' : `${horarios.length} vezes por dia`}
+              </Text>
+            </View>
+            <View style={estilos.resumoHorarios}>
+              {horarios.map((h) => (
+                <View key={h} style={estilos.resumoHorario}>
+                  <Text style={estilos.resumoHora}>{h}</Text>
+                  <Text style={estilos.resumoPeriodo}>{periodoDoDia(h)}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={estilos.resumoRodape}>Horários calculados pelo aplicativo a partir da primeira dose.</Text>
+          </View>
+        )}
 
         {/* Dias */}
         <View>
