@@ -20,6 +20,7 @@ import NovoCompromisso from './src/screens/novoCompromisso';
 import Exercicios from './src/screens/exercicios';
 import Emergencia from './src/screens/emergencia';
 import Contatos from './src/screens/contatos';
+import AjudaEnviada from './src/screens/ajudaEnviada';
 
 const Tab = createBottomTabNavigator();
 
@@ -46,7 +47,6 @@ const opcoesInterna = (titulo) => ({ navigation }) => ({
 // As opções são criadas uma única vez, fora do componente
 const TELAS_INTERNAS = [
   { nome: 'Contatos', componente: Contatos, titulo: 'Meus Contatos' },
-  { nome: 'Emergencia', componente: Emergencia, titulo: 'Telefone de Emergência' },
 ].map((tela) => ({ ...tela, opcoes: opcoesInterna(tela.titulo) }));
 
 // Referências estáveis: não são recriadas a cada render
@@ -75,7 +75,9 @@ function AppLogado() {
         <Tab.Screen name="Exercicios" component={Exercicios} />
         <Tab.Screen name="NovoMedicamento" component={NovoMedicamento} />
         <Tab.Screen name="NovoCompromisso" component={NovoCompromisso} />
-      </Tab.Navigator>
+          <Tab.Screen name="Emergencia" component={Emergencia} />
+          <Tab.Screen name="AjudaEnviada" component={AjudaEnviada} />
+        </Tab.Navigator>
     </NavigationContainer>
     {/* Tela "Hora do remédio": fica por cima de qualquer tela do app */}
     <AlarmeRemedio />
