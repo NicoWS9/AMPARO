@@ -111,6 +111,16 @@ export const api = {
       corpo: dados,
       erroPadrao: 'Não foi possível salvar o compromisso. Tente de novo.',
     }),
+  // Exclui um remédio (o servidor só desliga, dá para desfazer) e desfaz a exclusão
+  excluirMedicamento: (medicamentoId) =>
+    requisicao(`/medicamentos/${encodeURIComponent(medicamentoId)}`, { metodo: 'DELETE' }),
+  restaurarMedicamento: (medicamentoId) =>
+    requisicao(`/medicamentos/${encodeURIComponent(medicamentoId)}/restaurar`, { metodo: 'POST' }),
+  // Exercícios com os dados dos vídeos do YouTube: { ok: true, exercicios: [...] }
+  listarExercicios: () => requisicao('/exercicios'),
+  // "Pular esta dose" (fica registrada como pulada hoje)
+  pularDose: (horarioId) =>
+    requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/pular`, { metodo: 'POST' }),
   // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
   marcarTomado: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),

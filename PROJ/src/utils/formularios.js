@@ -128,23 +128,36 @@ export function periodoDoDia(horario) {
   return 'noite';
 }
 
+// Último dia de um tratamento de `dias` dias que começa hoje (hoje conta como o 1º dia):
+//   ultimoDia(7) em 03/12 -> data de 09/12.   'continuo' -> null (sem data para acabar)
+export function ultimoDia(duracao, hoje = new Date()) {
+  if (duracao === 'continuo') return null;
+  return new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + duracao - 1);
+}
+
 // Mensagens de erro do formulário de remédio ({} se estiver tudo certo)
-export function validarMedicamento({ nome, intervalo, todosOsDias, dias }) {
+export function validarMedicamento({ nome, intervalo, duracao, todosOsDias, dias }) {
   const erros = {};
   if (nome.trim().length < 2) erros.nome = 'Digite o nome do remédio.';
   if (!intervalo) erros.intervalo = 'Escolha de quanto em quanto tempo, como na receita.';
+  if (duracao === null) erros.duracao = 'Escolha por quanto tempo, como na receita.';
+  else if (duracao !== 'continuo' && !(duracao >= 1 && duracao <= 365)) {
+    erros.duracao = 'Digite quantos dias: de 1 a 365.';
+  }
   if (!todosOsDias && dias.length === 0) erros.dias = 'Escolha pelo menos um dia.';
   return erros;
 }
 
 // Os dados no formato que o servidor espera (POST /medicamentos).
 // O servidor só recebe a lista de horários: quem calcula é o app.
-export function montarMedicamento({ nome, quantidade, hora, minuto, intervalo, todosOsDias, dias }) {
+export function montarMedicamento({ nome, quantidade, hora, minuto, intervalo, duracao, todosOsDias, dias }) {
+  const fim = ultimoDia(duracao);
   return {
     nome: nome.trim(),
     quantidade,
     horarios: calcularHorarios(Math.min(Number(hora) || 0, 23), Math.min(Number(minuto) || 0, 59), intervalo),
     dias: todosOsDias ? null : dias, // null = todos os dias; senão [0..6], 0 = domingo
+    dataFim: fim && isoDoDia(fim), // null = uso contínuo
   };
 }
 

@@ -15,6 +15,8 @@ export function MedicamentosProvider({ children }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null); // mensagem quando não deu para falar com o servidor
   const pedidoAtual = useRef(0); // ignora respostas antigas se vier outro pedido na frente
+  const medicamentosRef = useRef(medicamentos); // a lista atual, para desfazer se o servidor recusar
+  medicamentosRef.current = medicamentos;
 
   const recarregar = useCallback(async () => {
     const numero = ++pedidoAtual.current;
@@ -43,26 +45,49 @@ export function MedicamentosProvider({ children }) {
     return () => assinatura.remove();
   }, [recarregar]);
 
-  // Marca a dose como tomada: a tela muda na hora e o servidor é avisado em seguida.
+  // Marca a dose como tomada ou pulada: a tela muda na hora e o servidor é avisado em seguida.
   // Se o servidor recusar, desfaz e avisa a pessoa.
-  const marcarTomado = useCallback(async (id) => {
-    const trocar = (tomado) =>
-      setMedicamentos((atual) => atual.map((m) => (m.id === id ? { ...m, tomado } : m)));
+  const registrar = useCallback(async (id, pulado) => {
+    const trocar = (estado) =>
+      setMedicamentos((atual) => atual.map((m) => (m.id === id ? { ...m, ...estado } : m)));
 
-    trocar(true);
-    const resposta = await api.marcarTomado(id);
+    const antes = medicamentosRef.current.find((m) => m.id === id);
+    trocar({ tomado: !pulado, pulado });
+    const resposta = await (pulado ? api.pularDose(id) : api.marcarTomado(id));
     if (!resposta.ok) {
-      trocar(false);
-      Alert.alert('Não foi possível marcar', resposta.erro);
+      if (antes) trocar({ tomado: antes.tomado, pulado: antes.pulado });
+      Alert.alert(pulado ? 'Não foi possível pular' : 'Não foi possível marcar', resposta.erro);
     }
+    return resposta.ok;
   }, []);
+  const marcarTomado = useCallback((id) => registrar(id, false), [registrar]);
+  const pular = useCallback((id) => registrar(id, true), [registrar]);
+
+  // Exclui o remédio inteiro (todos os horários). Some da tela na hora; se o servidor recusar, volta.
+  // Devolve true se deu certo (a tela então oferece o "Desfazer").
+  const excluir = useCallback(async (medicamentoId) => {
+    setMedicamentos((atual) => atual.filter((m) => m.medicamentoId !== medicamentoId));
+    const resposta = await api.excluirMedicamento(medicamentoId);
+    if (!resposta.ok) {
+      recarregar();
+      Alert.alert('Não foi possível excluir', resposta.erro);
+    }
+    return resposta.ok;
+  }, [recarregar]);
+
+  // "Desfazer": liga o remédio de novo e recarrega a lista
+  const restaurar = useCallback(async (medicamentoId) => {
+    const resposta = await api.restaurarMedicamento(medicamentoId);
+    if (!resposta.ok) Alert.alert('Não foi possível desfazer', resposta.erro);
+    recarregar();
+  }, [recarregar]);
 
   const valor = useMemo(() => {
     const total = medicamentos.length;
     const tomados = medicamentos.filter((m) => m.tomado).length;
-    const proximo = medicamentos.find((m) => !m.tomado) ?? null;
-    return { medicamentos, total, tomados, proximo, carregando, erro, recarregar, marcarTomado };
-  }, [medicamentos, carregando, erro, recarregar, marcarTomado]);
+    const proximo = medicamentos.find((m) => !m.tomado && !m.pulado) ?? null;
+    return { medicamentos, total, tomados, proximo, carregando, erro, recarregar, marcarTomado, pular, excluir, restaurar };
+  }, [medicamentos, carregando, erro, recarregar, marcarTomado, pular, excluir, restaurar]);
 
   return <MedicamentosContext.Provider value={valor}>{children}</MedicamentosContext.Provider>;
 }

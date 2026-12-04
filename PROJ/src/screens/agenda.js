@@ -36,11 +36,14 @@ function itensDoDia(agenda, dia, ehHoje, remediosDeHoje, proximoId) {
         titulo: m.nome,
         detalhe: m.dose,
         tomado: m.tomado,
+        pulado: m.pulado,
         proximo: m.id === proximoId,
       }))
     : agenda.medicamentos
         .map((m, i) => ({ ...m, chave: `r${i}` }))
+        // vale nesse dia da semana, e o dia está entre o cadastro e o fim do tratamento
         .filter((m) => m.dias === null || m.dias.includes(dia.getDay()))
+        .filter((m) => isoDoDia(dia) >= m.inicio && (m.fim === null || isoDoDia(dia) <= m.fim))
         .map((m) => ({ chave: m.chave, remedio: true, hora: m.hora, titulo: m.nome, detalhe: m.dose }));
 
   const compromissos = agenda.compromissos
@@ -69,6 +72,10 @@ function Item({ item }) {
         <View style={[estilos.selo, estilos.seloTomado]}>
           <Ionicons name="checkmark" size={12} color={COR.marinho} />
           <Text style={estilos.seloTexto}>Tomado</Text>
+        </View>
+      ) : item.pulado ? (
+        <View style={[estilos.selo, estilos.seloPulado]}>
+          <Text style={[estilos.seloTexto, estilos.seloTextoPulado]}>Pulado</Text>
         </View>
       ) : item.proximo ? (
         <View style={[estilos.selo, estilos.seloProximo]}>

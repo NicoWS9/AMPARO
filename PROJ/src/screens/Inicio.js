@@ -1,11 +1,15 @@
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useAlturaBarra } from '../components/BarraInferior';
 import { useAuth } from '../contexts/AuthContext';
 import { useMedicamentos } from '../contexts/medicamentosContext';
+import { api } from '../services/api';
+import { chaveDoDia } from './exercicios';
 import { cores } from '../styles/tema';
 import { estilosInicio } from '../styles/inicioStyles';
 
@@ -19,6 +23,19 @@ function saudacaoDoDia(h) {
   if (h < 12) return 'Bom dia';
   if (h < 18) return 'Boa tarde';
   return 'Boa noite';
+}
+
+// Texto do card "Exercícios": quantos são, quanto tempo e quantos já foram feitos hoje
+function resumoExercicios(exercicios, feitos) {
+  if (exercicios === null) return 'Carregando...';
+  if (exercicios === false) return 'Toque para ver'; // não deu para falar com o servidor
+  if (exercicios.length === 0) return 'Nenhum exercício por enquanto';
+  const n = exercicios.length;
+  const feitosHoje = exercicios.filter((e) => feitos.includes(e.id)).length;
+  if (feitosHoje === n) return 'Tudo feito hoje!';
+  const min = Math.round(exercicios.reduce((soma, e) => soma + (e.duracaoSegundos ?? 0), 0) / 60);
+  const base = `${n} ${n === 1 ? 'atividade fácil' : 'atividades fáceis'}${min > 0 ? ` (${min} min)` : ''}`;
+  return feitosHoje > 0 ? `${feitosHoje} de ${n} feitas hoje` : base;
 }
 
 function LinhaCard({ icone, cor, corFundo, titulo, subtitulo, onPress }) {
@@ -56,6 +73,19 @@ function CardMeio({ icone, cor, corFundo, titulo, subtitulo, onPress }) {
 
 export default function Inicio({ navigation }) {
   const alturaBarra = useAlturaBarra();
+
+  // Card "Exercícios": mesma lista da tela Exercícios + o que já foi feito hoje (guardado no celular).
+  // Recarrega sempre que o Início aparece, então volta atualizado depois de fazer um exercício.
+  const [exercicios, setExercicios] = useState(null); // null = carregando, false = erro
+  const [exerciciosFeitos, setExerciciosFeitos] = useState([]);
+  useFocusEffect(
+    useCallback(() => {
+      api.listarExercicios().then((r) => setExercicios(r.ok ? r.exercicios : false));
+      AsyncStorage.getItem(chaveDoDia())
+        .then((salvo) => setExerciciosFeitos(salvo ? JSON.parse(salvo) : []))
+        .catch(() => {});
+    }, [])
+  );
   const agora = new Date();
   const data = `${DIAS[agora.getDay()]} · ${agora.getDate()} DE ${MESES[agora.getMonth()]}`;
 
@@ -209,7 +239,7 @@ export default function Inicio({ navigation }) {
             cor="#B7791F"
             corFundo="#F6E3B8"
             titulo="Exercícios"
-            subtitulo="3 atividades fáceis (15 min)"
+            subtitulo={resumoExercicios(exercicios, exerciciosFeitos)}
             onPress={() => navigation.navigate('Exercicios')}
           />
           <CardMeio

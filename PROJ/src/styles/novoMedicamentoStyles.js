@@ -36,6 +36,17 @@ export const estilosNovoMedicamento = StyleSheet.create({
   },
   cartaoTitulo: { fontSize: 15, fontWeight: '700', color: COR.marinho },
   cartaoSub: { fontSize: 13, color: COR.textoSuave },
+  // Número de dias digitável: mesma letra da quantidade, com fundo bege de campo
+  diasDigitados: {
+    width: 64,
+    height: 46,
+    marginHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: BORDA_BEGE,
+    backgroundColor: COR.tomado,
+    padding: 0,
+  },
   botaoMenos: { ...contorno, width: 46, height: 46, borderRadius: 23 },
   botaoMais: { ...contorno, width: 46, height: 46, borderRadius: 23, backgroundColor: COR.marinho },
   quantidade: {
@@ -100,6 +111,7 @@ export const estilosNovoMedicamento = StyleSheet.create({
   },
   resumoHora: { fontFamily: fonteSerifada, fontSize: 22, fontWeight: '700', color: COR.branco },
   resumoPeriodo: { fontSize: 12, fontWeight: '700', color: COR.progresso },
+  resumoDuracao: { fontSize: 15, fontWeight: '700', color: COR.branco },
   resumoRodape: { fontSize: 13, color: 'rgba(255,255,255,0.8)' },
 
   // Dias

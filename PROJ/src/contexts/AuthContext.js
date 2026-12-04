@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { api, setAuthToken } from '../services/api';
+import { cancelarAlarmes } from '../services/alarmes';
 
 // O contexto guarda "quem está logado" e deixa qualquer tela acessar isso com useAuth().
 const AuthContext = createContext(null);
@@ -60,6 +61,7 @@ export function AuthProvider({ children }) {
   }
 
   async function sair() {
+    await cancelarAlarmes().catch(() => {});
     await apagarLoginSalvo();
     setUsuario(null); // o App.js percebe e volta para as telas de entrada
   }

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import FluxoEntrada from './src/screens/fluxoEntrada';
 import BarraInferior from './src/components/BarraInferior';
 import { MedicamentosProvider } from './src/contexts/medicamentosContext';
+import AlarmeRemedio from './src/components/alarmeRemedio';
 
 // IMPORTAÇÕES DAS TELAS 
 import Inicio from './src/screens/Inicio';
@@ -44,7 +45,6 @@ const opcoesInterna = (titulo) => ({ navigation }) => ({
 
 // As opções são criadas uma única vez, fora do componente
 const TELAS_INTERNAS = [
-  { nome: 'Exercicios', componente: Exercicios, titulo: 'Exercícios Diários' },
   { nome: 'Contatos', componente: Contatos, titulo: 'Meus Contatos' },
   { nome: 'Emergencia', componente: Emergencia, titulo: 'Telefone de Emergência' },
 ].map((tela) => ({ ...tela, opcoes: opcoesInterna(tela.titulo) }));
@@ -72,10 +72,13 @@ function AppLogado() {
         ))}
         {/* Sem options: usa headerShown: false do navegador (sem barra branca) */}
         <Tab.Screen name="Medicamentos" component={Medicamentos} />
+        <Tab.Screen name="Exercicios" component={Exercicios} />
         <Tab.Screen name="NovoMedicamento" component={NovoMedicamento} />
         <Tab.Screen name="NovoCompromisso" component={NovoCompromisso} />
       </Tab.Navigator>
     </NavigationContainer>
+    {/* Tela "Hora do remédio": fica por cima de qualquer tela do app */}
+    <AlarmeRemedio />
     </MedicamentosProvider>
   );
 }

@@ -1,4 +1,4 @@
-// Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS e AGENDA.
+// Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS, AGENDA e EXERCÍCIOS.
 // Como rodar:  npm install  e depois  npm start
 import express from 'express';
 import cors from 'cors';
@@ -204,7 +204,7 @@ app.get('/me', autenticar, async (req, res) => {
 
 // GET /medicamentos  (rota protegida)
 // Devolve as doses de HOJE de quem está logado, em ordem de horário:
-//   { medicamentos: [{ id, medicamentoId, hora: '09:00', nome, dose, tomado }] }
+//   { medicamentos: [{ id, medicamentoId, hora: '09:00', nome, dose, tomado, pulado }] }
 // `id` é o do HORÁRIO (um remédio com 2 horários vira 2 linhas, cada uma com seu botão).
 // Sem remédios cadastrados, devolve lista vazia (nunca erro).
 app.get('/medicamentos', autenticar, async (req, res) => {
@@ -215,17 +215,25 @@ app.get('/medicamentos', autenticar, async (req, res) => {
               TIME_FORMAT(h.horario, '%H:%i') AS hora,
               m.nome          AS nome,
               m.dosagem       AS dose,
-              (r.status = 'tomado') AS tomado
+              r.status        AS status
          FROM medicamentos m
          JOIN horarios_medicamento h ON h.medicamento_id = m.id
          LEFT JOIN registros_dose r ON r.horario_id = h.id AND r.data = CURDATE()
         WHERE m.usuario_id = ? AND m.ativo = 1
           -- só os remédios de hoje: todos os dias (NULL) ou hoje está na lista (0 = domingo)
           AND (m.dias_semana IS NULL OR FIND_IN_SET(DAYOFWEEK(CURDATE()) - 1, m.dias_semana))
+          -- e que o tratamento ainda não acabou (NULL = uso contínuo)
+          AND (m.data_fim IS NULL OR m.data_fim >= CURDATE())
         ORDER BY h.horario, m.nome`,
       [req.usuario.id]
     );
-    res.json({ medicamentos: linhas.map((l) => ({ ...l, tomado: Boolean(l.tomado) })) });
+    res.json({
+      medicamentos: linhas.map(({ status, ...l }) => ({
+        ...l,
+        tomado: status === 'tomado',
+        pulado: status === 'pulado',
+      })),
+    });
   } catch (erro) {
     console.error('Erro ao listar medicamentos:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível carregar os medicamentos.' });
@@ -247,8 +255,8 @@ app.post('/medicamentos', autenticar, async (req, res) => {
     await conexao.beginTransaction();
 
     const [resultado] = await conexao.execute(
-      'INSERT INTO medicamentos (usuario_id, nome, dosagem, dias_semana) VALUES (?, ?, ?, ?)',
-      [req.usuario.id, dados.nome, dados.dosagem, dados.diasSemana]
+      'INSERT INTO medicamentos (usuario_id, nome, dosagem, dias_semana, data_fim) VALUES (?, ?, ?, ?, ?)',
+      [req.usuario.id, dados.nome, dados.dosagem, dados.diasSemana, dados.dataFim]
     );
     const medicamentoId = resultado.insertId;
 
@@ -270,9 +278,37 @@ app.post('/medicamentos', autenticar, async (req, res) => {
   }
 });
 
-// POST /medicamentos/doses/:horarioId/tomar  (rota protegida)
-// Marca a dose de hoje como tomada. Pode apertar duas vezes: o resultado é o mesmo.
-app.post('/medicamentos/doses/:horarioId/tomar', autenticar, async (req, res) => {
+// Excluir e desfazer: o remédio não é apagado, só fica "desligado" (ativo = 0).
+// Assim o "Desfazer" do app consegue trazer ele de volta, com os horários e o histórico de doses.
+//   DELETE /medicamentos/:id            -> some das listas e para de lembrar
+//   POST   /medicamentos/:id/restaurar  -> volta como estava
+// Só mexe em remédio de quem está logado.
+const ligarOuDesligar = (ativo, mensagemErro) => async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ erro: 'Remédio inválido.' });
+  }
+  try {
+    const [resultado] = await pool.execute(
+      'UPDATE medicamentos SET ativo = ? WHERE id = ? AND usuario_id = ?',
+      [ativo, id, req.usuario.id]
+    );
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Remédio não encontrado.' });
+    }
+    res.json({ id, ativo: Boolean(ativo) });
+  } catch (erro) {
+    console.error('Erro ao mudar remédio:', erro.code ?? erro.message);
+    res.status(500).json({ erro: mensagemErro });
+  }
+};
+app.delete('/medicamentos/:id', autenticar, ligarOuDesligar(0, 'Não foi possível excluir o remédio.'));
+app.post('/medicamentos/:id/restaurar', autenticar, ligarOuDesligar(1, 'Não foi possível desfazer.'));
+
+// POST /medicamentos/doses/:horarioId/tomar   -> "Tomei"
+// POST /medicamentos/doses/:horarioId/pular   -> "Pular esta dose"
+// Registra a dose de hoje. Pode apertar duas vezes: vale a última escolha.
+const registrarDose = (status, mensagemErro) => async (req, res) => {
   const horarioId = Number(req.params.horarioId);
   if (!Number.isInteger(horarioId) || horarioId <= 0) {
     return res.status(400).json({ erro: 'Dose inválida.' });
@@ -293,22 +329,26 @@ app.post('/medicamentos/doses/:horarioId/tomar', autenticar, async (req, res) =>
 
     await pool.execute(
       `INSERT INTO registros_dose (horario_id, data, status)
-       VALUES (?, CURDATE(), 'tomado')
-       ON DUPLICATE KEY UPDATE status = 'tomado', registrado_em = CURRENT_TIMESTAMP`,
-      [horarioId]
+       VALUES (?, CURDATE(), ?)
+       ON DUPLICATE KEY UPDATE status = VALUES(status), registrado_em = CURRENT_TIMESTAMP`,
+      [horarioId, status]
     );
-    res.json({ id: horarioId, tomado: true });
+    res.json({ id: horarioId, status });
   } catch (erro) {
-    console.error('Erro ao marcar dose:', erro.code ?? erro.message);
-    res.status(500).json({ erro: 'Não foi possível marcar como tomado.' });
+    console.error('Erro ao registrar dose:', erro.code ?? erro.message);
+    res.status(500).json({ erro: mensagemErro });
   }
-});
+};
+app.post('/medicamentos/doses/:horarioId/tomar', autenticar, registrarDose('tomado', 'Não foi possível marcar como tomado.'));
+app.post('/medicamentos/doses/:horarioId/pular', autenticar, registrarDose('pulado', 'Não foi possível pular a dose.'));
 
 // ---------- Agenda ----------
 
 // GET /agenda?de=AAAA-MM-DD  (rota protegida)
 // Tudo o que a tela Agenda precisa para os 7 dias a partir de `de` (o "hoje" do celular):
-//   medicamentos: [{ hora, nome, dose, dias: null (todos os dias) ou [0..6] }]  -> o app espalha pelos dias
+//   medicamentos: [{ horarioId, hora, nome, dose, dias: null (todos os dias) ou [0..6],
+//                    inicio: 'AAAA-MM-DD' (dia do cadastro), fim: 'AAAA-MM-DD' ou null (uso contínuo) }]
+//                 -> o app espalha pelos dias
 //   compromissos: [{ id, titulo, local, data: 'AAAA-MM-DD', hora }]            -> só os desses 7 dias
 app.get('/agenda', autenticar, async (req, res) => {
   const de = req.query.de;
@@ -318,7 +358,8 @@ app.get('/agenda', autenticar, async (req, res) => {
 
   try {
     const [remedios] = await pool.execute(
-      `SELECT TIME_FORMAT(h.horario, '%H:%i') AS hora, m.nome, m.dosagem AS dose, m.dias_semana
+      `SELECT h.id AS horarioId, TIME_FORMAT(h.horario, '%H:%i') AS hora, m.nome, m.dosagem AS dose, m.dias_semana,
+              DATE_FORMAT(m.criado_em, '%Y-%m-%d') AS inicio, DATE_FORMAT(m.data_fim, '%Y-%m-%d') AS fim
          FROM medicamentos m
          JOIN horarios_medicamento h ON h.medicamento_id = m.id
         WHERE m.usuario_id = ? AND m.ativo = 1`,
@@ -363,6 +404,108 @@ app.post('/compromissos', autenticar, async (req, res) => {
   } catch (erro) {
     console.error('Erro ao salvar compromisso:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível salvar o compromisso. Tente de novo.' });
+  }
+});
+
+// ---------- Exercícios (vídeos do YouTube) ----------
+// A tabela `exercicios` guarda a lista que a equipe escolheu (nome, nível, ícone) e o vídeo de cada um.
+// Os metadados (duração, canal, miniatura) vêm da YouTube Data API e ficam salvos no banco:
+// assim a API só é chamada de vez em quando, e se ela falhar o app mostra o que já está salvo.
+// A chave fica no .env (YOUTUBE_API_KEY) e NUNCA vai para o app.
+
+const YOUTUBE_CHAVE = process.env.YOUTUBE_API_KEY;
+if (!YOUTUBE_CHAVE) console.warn('Sem YOUTUBE_API_KEY no .env: os exercícios usam só o que já está no banco.');
+const METADADOS_VALEM_MS = 7 * 24 * 60 * 60 * 1000; // busca de novo depois de 7 dias
+
+async function youtube(recurso, parametros) {
+  const url = `https://www.googleapis.com/youtube/v3/${recurso}?${new URLSearchParams({ ...parametros, key: YOUTUBE_CHAVE })}`;
+  const resposta = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!resposta.ok) throw new Error(`YouTube respondeu ${resposta.status}`);
+  return resposta.json();
+}
+
+// Duração no formato do YouTube -> segundos.  'PT4M13S' -> 253,  'PT1H2M' -> 3720
+function segundosDaDuracao(iso) {
+  const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? '');
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : null;
+}
+
+// Completa o que falta no banco com dados do YouTube.
+// shortcut: se dois pedidos chegarem juntos, os dois chamam a API; ok para um servidor só (TCC).
+async function atualizarExercicios() {
+  if (!YOUTUBE_CHAVE) return;
+  const [linhas] = await pool.query(
+    'SELECT id, busca, youtube_id, atualizado_em FROM exercicios WHERE ativo = 1'
+  );
+
+  // 1) Exercício sem vídeo escolhido: procura um pela `busca` (só uma vez; depois fica salvo).
+  //    A equipe pode trocar o youtube_id no phpMyAdmin por um vídeo que conferiu.
+  for (const linha of linhas.filter((l) => !l.youtube_id && l.busca)) {
+    const achados = await youtube('search', {
+      part: 'id',
+      q: linha.busca,
+      type: 'video',
+      maxResults: 1,
+      safeSearch: 'strict',
+      relevanceLanguage: 'pt',
+      regionCode: 'BR',
+      videoEmbeddable: 'true',
+    });
+    const videoId = achados.items?.[0]?.id?.videoId;
+    if (!videoId) continue;
+    await pool.execute('UPDATE exercicios SET youtube_id = ? WHERE id = ?', [videoId, linha.id]);
+    Object.assign(linha, { youtube_id: videoId, atualizado_em: null });
+  }
+
+  // 2) Metadados que faltam ou estão velhos: um pedido só para todos os vídeos (até 50)
+  const velhos = linhas.filter(
+    (l) => l.youtube_id && (!l.atualizado_em || Date.now() - l.atualizado_em > METADADOS_VALEM_MS)
+  );
+  if (velhos.length === 0) return;
+  const videos = await youtube('videos', {
+    part: 'snippet,contentDetails',
+    id: velhos.map((l) => l.youtube_id).join(','),
+    maxResults: 50,
+  });
+  for (const v of videos.items ?? []) {
+    const miniaturas = v.snippet.thumbnails ?? {};
+    await pool.execute(
+      `UPDATE exercicios
+          SET titulo_video = ?, canal = ?, miniatura_url = ?, duracao_segundos = ?, atualizado_em = NOW()
+        WHERE youtube_id = ?`,
+      [
+        v.snippet.title.slice(0, 200),
+        v.snippet.channelTitle.slice(0, 100),
+        (miniaturas.high ?? miniaturas.medium ?? miniaturas.default)?.url ?? null,
+        segundosDaDuracao(v.contentDetails.duration),
+        v.id,
+      ]
+    );
+  }
+}
+
+// GET /exercicios  (rota protegida)
+// { exercicios: [{ id, titulo, nivel, icone, youtubeId, duracaoSegundos, canal, tituloVideo, miniatura }] }
+app.get('/exercicios', autenticar, async (req, res) => {
+  try {
+    await atualizarExercicios();
+  } catch (erro) {
+    console.error('YouTube indisponível, usando o que está salvo:', erro.message);
+  }
+
+  try {
+    const [exercicios] = await pool.query(
+      `SELECT id, titulo, nivel, icone,
+              youtube_id AS youtubeId, duracao_segundos AS duracaoSegundos,
+              canal, titulo_video AS tituloVideo, miniatura_url AS miniatura
+         FROM exercicios
+        WHERE ativo = 1
+        ORDER BY ordem, id`
+    );
+    res.json({ exercicios });
+  } catch (erro) {
+    console.error('Erro nos exercícios:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível carregar os exercícios.' });
   }
 });
 

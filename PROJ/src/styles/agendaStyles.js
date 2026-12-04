@@ -58,5 +58,7 @@ export const estilosAgenda = StyleSheet.create({
   },
   seloTomado: { backgroundColor: COR.marinhoClaro },
   seloProximo: { borderWidth: 1.5, borderColor: COR.marinho },
+  seloPulado: { backgroundColor: '#EEE9DF' },
+  seloTextoPulado: { color: COR.textoSuave },
   seloTexto: { fontSize: 12, fontWeight: '700', color: COR.marinho },
 });

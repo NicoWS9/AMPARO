@@ -110,8 +110,9 @@ export function validarCadastro(corpo) {
 }
 
 // Novo remédio. O app manda:
-//   { nome, quantidade: 1..10, horarios: ['08:00', '21:00'], dias: null (todos) ou [0..6] (0 = domingo) }
-// Devolve { campos, dados: { nome, dosagem: '2 comprimidos', horarios, diasSemana: '1,3' ou null } }
+//   { nome, quantidade: 1..10, horarios: ['08:00', '21:00'], dias: null (todos) ou [0..6] (0 = domingo),
+//     dataFim: null (uso contínuo) ou 'AAAA-MM-DD' (último dia do tratamento, calculado pelo app) }
+// Devolve { campos, dados: { nome, dosagem: '2 comprimidos', horarios, diasSemana: '1,3' ou null, dataFim } }
 export function validarMedicamento(corpo) {
   const c = corpo && typeof corpo === 'object' ? corpo : {};
   const campos = {};
@@ -142,6 +143,9 @@ export function validarMedicamento(corpo) {
     }
   }
 
+  const dataFim = c.dataFim ?? null;
+  if (dataFim !== null && !dataReal(dataFim)) campos.dataFim = 'Escolha por quanto tempo.';
+
   return {
     campos,
     dados: {
@@ -149,6 +153,7 @@ export function validarMedicamento(corpo) {
       dosagem: `${quantidade} ${quantidade === 1 ? 'comprimido' : 'comprimidos'}`,
       horarios: [...horarios].sort(),
       diasSemana,
+      dataFim,
     },
   };
 }

@@ -15,15 +15,35 @@ import {
   doisDigitos,
   calcularHorarios,
   periodoDoDia,
+  ultimoDia,
   validarMedicamento,
   montarMedicamento,
 } from '../utils/formularios';
 
-// hora/minuto: a primeira dose do dia. intervalo: de quantas em quantas horas (null = ainda não escolheu)
-const VAZIO = { nome: '', quantidade: 1, hora: '08', minuto: '00', intervalo: null, todosOsDias: true, dias: [] };
+// hora/minuto: a primeira dose do dia. intervalo: de quantas em quantas horas.
+// duracao: quantos dias, ou 'continuo'. null = ainda não escolheu
+const VAZIO = {
+  nome: '',
+  quantidade: 1,
+  hora: '08',
+  minuto: '00',
+  intervalo: null,
+  duracao: null,
+  todosOsDias: true,
+  dias: [],
+};
 
 // As opções da receita, em horas. 24 = 1 vez por dia
 const INTERVALOS = [4, 6, 8, 12, 24];
+
+// Por quanto tempo: um número de dias (a pessoa escolhe qualquer um, de 1 a MAX_DIAS)
+// ou 'continuo' = remédio de todo dia, sem data para acabar (pressão, diabetes...)
+const DIAS_INICIAIS = 7; // valor que aparece ao tocar em "Por alguns dias"
+const MAX_DIAS = 365;
+
+const DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+// Data -> 'terça, 09/12'
+const dataCurta = (d) => `${DIAS_SEMANA[d.getDay()]}, ${doisDigitos(d.getDate())}/${doisDigitos(d.getMonth() + 1)}`;
 
 // 0 = domingo, igual ao getDay() do JavaScript e ao que o servidor grava
 const DIAS = [
@@ -103,6 +123,9 @@ function Formulario({ navigation, aoSalvar }) {
     },
   });
   const { dados, erros, mudar } = form;
+  // "Por alguns dias" escolhido (o número pode estar vazio = 0 enquanto a pessoa digita)
+  const porDias = typeof dados.duracao === 'number';
+  const diasValidos = porDias && dados.duracao >= 1 && dados.duracao <= MAX_DIAS;
 
   // Os horários que o Amparo vai lembrar, calculados na hora (mesma conta que vai para o servidor)
   const horarios = dados.intervalo
@@ -233,6 +256,69 @@ function Formulario({ navigation, aoSalvar }) {
           ) : null}
         </View>
 
+        {/* Por quanto tempo */}
+        <View>
+          <Text style={[estilos.rotulo, { marginBottom: 0 }]}>Por quanto tempo?</Text>
+          <Text style={estilos.subrotulo}>Também está na receita</Text>
+          <View style={estilos.linhaBotoes}>
+            <Opcao
+              texto="Por alguns dias"
+              ativo={porDias}
+              onPress={() => !porDias && mudar('duracao', DIAS_INICIAIS)}
+              estilo={estilos.opcao}
+            />
+            <Opcao
+              texto="Uso contínuo"
+              rotulo="Uso contínuo, sem data para acabar"
+              ativo={dados.duracao === 'continuo'}
+              onPress={() => mudar('duracao', 'continuo')}
+              estilo={estilos.opcao}
+            />
+          </View>
+
+          {/* Qualquer número de dias: digita ou usa o − e o + */}
+          {porDias && (
+            <View style={[estilos.cartao, { marginTop: 10 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={estilos.cartaoTitulo}>Quantos dias</Text>
+                <Text style={estilos.cartaoSub}>contando hoje</Text>
+              </View>
+              <Pressable
+                onPress={() => mudar('duracao', Math.max(1, (dados.duracao || 1) - 1))}
+                style={[estilos.botaoMenos, dados.duracao <= 1 && estilos.botaoDesativado]}
+                disabled={dados.duracao <= 1}
+                accessibilityRole="button"
+                accessibilityLabel="Um dia a menos"
+              >
+                <Ionicons name="remove" size={22} color={COR.marinho} />
+              </Pressable>
+              <TextInput
+                value={dados.duracao ? String(dados.duracao) : ''}
+                onChangeText={(t) => mudar('duracao', Number(somenteNumeros(t)))}
+                keyboardType="number-pad"
+                maxLength={3}
+                selectTextOnFocus
+                accessibilityLabel="Quantos dias"
+                style={[estilos.quantidade, estilos.diasDigitados]}
+              />
+              <Pressable
+                onPress={() => mudar('duracao', Math.min(MAX_DIAS, (dados.duracao || 0) + 1))}
+                style={[estilos.botaoMais, dados.duracao >= MAX_DIAS && estilos.botaoDesativado]}
+                disabled={dados.duracao >= MAX_DIAS}
+                accessibilityRole="button"
+                accessibilityLabel="Um dia a mais"
+              >
+                <Ionicons name="add" size={22} color={COR.branco} />
+              </Pressable>
+            </View>
+          )}
+          {erros.duracao ? (
+            <Text accessibilityLiveRegion="polite" style={estilos.erro}>
+              {erros.duracao}
+            </Text>
+          ) : null}
+        </View>
+
         {/* Resumo: os horários que o app calculou */}
         {horarios.length > 0 && (
           <View style={estilos.resumo} accessibilityLiveRegion="polite">
@@ -250,6 +336,15 @@ function Formulario({ navigation, aoSalvar }) {
                 </View>
               ))}
             </View>
+            {dados.duracao === 'continuo' || diasValidos ? (
+              <Text style={estilos.resumoDuracao}>
+                {dados.duracao === 'continuo'
+                  ? 'Todos os dias, sem data para acabar.'
+                  : dados.duracao === 1
+                    ? 'Só hoje.'
+                    : `Até ${dataCurta(ultimoDia(dados.duracao))} (${dados.duracao} dias, contando hoje).`}
+              </Text>
+            ) : null}
             <Text style={estilos.resumoRodape}>Horários calculados pelo aplicativo a partir da primeira dose.</Text>
           </View>
         )}

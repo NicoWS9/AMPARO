@@ -1,5 +1,7 @@
 import { StyleSheet, Platform } from 'react-native';
 
+import { cores } from './tema';
+
 // Cores e fonte usadas só na tela de Medicamentos
 export const corMedicamentos = {
   fundo: '#F6F1E7',
@@ -107,4 +109,86 @@ export const estilosMedicamentos = StyleSheet.create({
     justifyContent: 'center',
   },
   textoTentar: { color: COR.branco, fontSize: 15, fontWeight: '700' },
+
+  textoPulado: { fontSize: 13, fontWeight: '700', color: COR.textoSuave, marginTop: 2 },
+
+  // Botão "Excluir" no cartão (texto + ícone, vermelho, área de toque de 44)
+  botaoExcluir: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    minHeight: 44,
+    marginTop: 2,
+  },
+  textoExcluir: { color: cores.emergencia, fontSize: 15, fontWeight: '700' },
+
+  // Janela de confirmação (letra grande, botões de 60 de altura um embaixo do outro)
+  fundoModal: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modal: { backgroundColor: COR.branco, borderRadius: 24, padding: 24, gap: 14 },
+  modalIcone: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: cores.emergenciaSuave,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  modalTitulo: {
+    fontFamily: FONTE_TITULO,
+    fontSize: 26,
+    fontWeight: '700',
+    color: COR.texto,
+    textAlign: 'center',
+  },
+  modalTexto: { fontSize: 18, lineHeight: 26, color: COR.texto, textAlign: 'center' },
+  botaoExcluirConfirmar: {
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: cores.emergencia,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  textoExcluirConfirmar: { color: COR.branco, fontSize: 18, fontWeight: '700' },
+  botaoManter: {
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    borderColor: COR.marinho,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoManter: { color: COR.marinho, fontSize: 18, fontWeight: '700' },
+
+  // Aviso "X excluído. Desfazer" (fica em cima da barra de baixo)
+  avisoDesfazer: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COR.marinho,
+    borderRadius: 18,
+    paddingVertical: 10,
+    paddingLeft: 16,
+    paddingRight: 10,
+  },
+  textoAvisoDesfazer: { flex: 1, color: COR.branco, fontSize: 16, fontWeight: '600' },
+  botaoDesfazer: {
+    minHeight: 48,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    backgroundColor: COR.branco,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoDesfazer: { color: COR.marinho, fontSize: 16, fontWeight: '800' },
 });
