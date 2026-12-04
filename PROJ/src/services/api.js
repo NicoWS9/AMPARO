@@ -121,6 +121,14 @@ export const api = {
   // "Pular esta dose" (fica registrada como pulada hoje)
   pularDose: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/pular`, { metodo: 'POST' }),
+  // Contatos de apoio: { ok: true, contatos: [...] } / cadastrar um: { ok: true, id }
+  listarContatos: () => requisicao('/contatos'),
+  criarContato: (dados) =>
+    requisicao('/contatos', {
+      metodo: 'POST',
+      corpo: dados,
+      erroPadrao: 'Não foi possível salvar o contato. Tente de novo.',
+    }),
   // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
   marcarTomado: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),

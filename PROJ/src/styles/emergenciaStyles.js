@@ -169,4 +169,8 @@ export const estilos = StyleSheet.create({
 
   espaco: { height: 12 },
   rodape: { fontSize: 12, color: COR.textoSuave, textAlign: 'center', marginTop: 16, paddingHorizontal: 12 },
+
+  // Prévia da mensagem na confirmação do "Só avisar minha família"
+  previa: { backgroundColor: COR.fundo, borderRadius: 14, padding: 14 },
+  textoPrevia: { fontSize: 16, lineHeight: 23, color: COR.texto },
 });

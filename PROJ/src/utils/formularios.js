@@ -178,3 +178,20 @@ export const montarCompromisso = ({ titulo, local, data, hora }) => ({
   data: dataParaISO(data),
   hora,
 });
+
+
+// ---------- Novo contato de apoio ----------
+
+export function validarContato({ nome, telefone }) {
+  const erros = {};
+  if (nome.trim().length < 2) erros.nome = 'Digite o nome.';
+  if (!telefoneValido(telefone)) erros.telefone = 'Digite o telefone com DDD. Ex.: (42) 99999-8888';
+  return erros;
+}
+
+export const montarContato = ({ nome, telefone, relacao, emergencia }) => ({
+  nome: nome.trim(),
+  telefone: somenteNumeros(telefone),
+  relacao: relacao.trim() || null,
+  emergencia, // true = recebe o aviso do botão "Só avisar minha família"
+});

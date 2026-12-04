@@ -25,7 +25,13 @@
       "expo-asset",
       "expo-font",
       "expo-status-bar",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "O Amparo salva seus contatos de apoio na agenda do celular."
+        }
+      ]
     ]
   }
 }

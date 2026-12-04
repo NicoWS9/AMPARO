@@ -1,4 +1,4 @@
-// Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS, AGENDA e EXERCÍCIOS.
+// Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS, AGENDA, EXERCÍCIOS e CONTATOS.
 // Como rodar:  npm install  e depois  npm start
 import express from 'express';
 import cors from 'cors';
@@ -11,6 +11,7 @@ import {
   validarMedicamento,
   validarCompromisso,
   dataDaAgendaValida,
+  validarContato,
 } from './validacoes.js';
 
 // Segredo que "assina" os tokens. Fica no .env, nunca no código.
@@ -506,6 +507,52 @@ app.get('/exercicios', autenticar, async (req, res) => {
   } catch (erro) {
     console.error('Erro nos exercícios:', erro.code ?? erro.message);
     res.status(500).json({ erro: 'Não foi possível carregar os exercícios.' });
+  }
+});
+
+// ---------- Contatos de apoio ----------
+
+// GET /contatos  (rota protegida) -> { contatos: [{ id, nome, telefone, relacao, emergencia }] }, em ordem de cadastro
+// `emergencia`: é quem recebe o aviso do botão "Só avisar minha família" (no máximo um por pessoa)
+app.get('/contatos', autenticar, async (req, res) => {
+  try {
+    const [contatos] = await pool.execute(
+      'SELECT id, nome, telefone, relacao, emergencia FROM contatos WHERE usuario_id = ? ORDER BY id',
+      [req.usuario.id]
+    );
+    res.json({ contatos: contatos.map((c) => ({ ...c, emergencia: Boolean(c.emergencia) })) });
+  } catch (erro) {
+    console.error('Erro nos contatos:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível carregar os contatos.' });
+  }
+});
+
+// POST /contatos  (rota protegida). Corpo: veja validarContato (validacoes.js). Responde { id }.
+app.post('/contatos', autenticar, async (req, res) => {
+  const { campos, dados } = validarContato(req.body);
+  if (Object.keys(campos).length > 0) {
+    return res.status(400).json({ erro: 'Confira os dados do contato.', campos });
+  }
+  let conexao;
+  try {
+    // Transação: desmarcar o contato de emergência antigo e gravar o novo acontecem juntos, ou nenhum
+    conexao = await pool.getConnection();
+    await conexao.beginTransaction();
+    if (dados.emergencia) {
+      await conexao.execute('UPDATE contatos SET emergencia = 0 WHERE usuario_id = ?', [req.usuario.id]);
+    }
+    const [resultado] = await conexao.execute(
+      'INSERT INTO contatos (usuario_id, nome, telefone, relacao, emergencia) VALUES (?, ?, ?, ?, ?)',
+      [req.usuario.id, dados.nome, dados.telefone, dados.relacao, dados.emergencia ? 1 : 0]
+    );
+    await conexao.commit();
+    res.status(201).json({ id: resultado.insertId });
+  } catch (erro) {
+    if (conexao) await conexao.rollback().catch(() => {});
+    console.error('Erro ao salvar contato:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível salvar o contato. Tente de novo.' });
+  } finally {
+    if (conexao) conexao.release(); // devolve a conexão ao pool, sempre
   }
 });
 

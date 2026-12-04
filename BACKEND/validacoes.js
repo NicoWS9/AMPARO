@@ -181,6 +181,25 @@ export function validarCompromisso(corpo) {
 // Para o GET /agenda: o primeiro dia da semana que o app quer ver ('AAAA-MM-DD')
 export const dataDaAgendaValida = (iso) => !!dataReal(iso);
 
+// Novo contato de apoio. O app manda:
+//   { nome, telefone (só números ou com máscara), relacao (opcional), emergencia (true/false, opcional) }
+export function validarContato(corpo) {
+  const c = corpo && typeof corpo === 'object' ? corpo : {};
+  const campos = {};
+
+  const nome = texto(c.nome);
+  const telefone = somenteNumeros(c.telefone);
+  const relacao = texto(c.relacao);
+
+  if (nome.length < 2) campos.nome = 'Digite o nome.';
+  else if (nome.length > 100) campos.nome = 'O nome pode ter no máximo 100 caracteres.';
+  if (!telefoneValido(telefone)) campos.telefone = 'Digite o telefone com DDD.';
+  if (relacao.length > 50) campos.relacao = 'Pode ter no máximo 50 caracteres.';
+  if (c.emergencia !== undefined && typeof c.emergencia !== 'boolean') campos.emergencia = 'Valor inválido.';
+
+  return { campos, dados: { nome, telefone, relacao: relacao || null, emergencia: c.emergencia === true } };
+}
+
 // Login: a pessoa pode entrar com o TELEFONE (obrigatório no cadastro) ou com o E-MAIL.
 // Devolve:
 //   campos - mensagens de erro por campo ({} se estiver tudo certo)

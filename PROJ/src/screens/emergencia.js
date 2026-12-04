@@ -1,16 +1,31 @@
-import { View, Text, Pressable, Alert } from 'react-native';
+import { useState } from 'react';
+import { View, Text, Pressable, Alert, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { estilos, COR } from '../styles/emergenciaStyles';
-import { MODO_DEMONSTRACAO, ligarParaSamu } from '../utils/emergenciaConfig';
+import { estilosMedicamentos } from '../styles/medicamentosStyles';
+import { ligarParaSamu } from '../utils/emergenciaConfig';
+import { abrirConversa } from '../utils/abrirConversa';
+import { useAuth } from '../contexts/AuthContext';
+import { api } from '../services/api';
 
 function horaAtual() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+const primeiroNome = (nome) => (nome ?? '').trim().split(/\s+/)[0];
+
+// Texto que vai pronto no WhatsApp do contato
+const mensagemDeAjuda = (nome, hora) =>
+  `Aviso do app Amparo: ${nome || 'seu familiar'} pode estar precisando de ajuda (${hora}). ` +
+  'Por favor, ligue ou vá até lá assim que puder.';
+
 export default function Emergencia({ navigation }) {
   const insets = useSafeAreaInsets();
+  const { usuario } = useAuth();
+  const [aviso, setAviso] = useState(null); // { contato, mensagem }: abre a confirmação
+  const [buscando, setBuscando] = useState(false);
 
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
@@ -25,14 +40,32 @@ export default function Emergencia({ navigation }) {
     navigation.navigate('AjudaEnviada', { hora });
   };
 
-  const soAvisarFamilia = () => {
-    Alert.alert(
-      MODO_DEMONSTRACAO ? 'Família avisada' : 'Em breve',
-      MODO_DEMONSTRACAO
-        ? 'Demonstração: sua família receberia o aviso agora.'
-        : 'O aviso à família será ativado quando o app estiver ligado ao servidor.'
-    );
-    // TODO: chamar o servidor para avisar só a família
+  // 1º passo: acha o contato de emergência (ou o primeiro da lista) e abre a confirmação
+  const soAvisarFamilia = async () => {
+    if (buscando) return;
+    setBuscando(true);
+    const resposta = await api.listarContatos();
+    setBuscando(false);
+    if (!resposta.ok) {
+      Alert.alert('Não foi possível avisar', `${resposta.erro}\n\nSe for urgente, ligue para o SAMU 192.`);
+      return;
+    }
+    const contato = resposta.contatos.find((c) => c.emergencia) ?? resposta.contatos[0];
+    if (!contato) {
+      Alert.alert('Nenhum contato cadastrado', 'Cadastre alguém da família para poder avisar.', [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Cadastrar contato', onPress: () => navigation.navigate('NovoContato') },
+      ]);
+      return;
+    }
+    setAviso({ contato, mensagem: mensagemDeAjuda(primeiroNome(usuario?.nome), horaAtual()) });
+  };
+
+  // 2º passo, só depois do "Sim": abre o WhatsApp com a mensagem pronta
+  const confirmarAviso = () => {
+    const { contato, mensagem } = aviso;
+    setAviso(null);
+    abrirConversa(contato.telefone, mensagem);
   };
 
   return (
@@ -77,9 +110,46 @@ export default function Emergencia({ navigation }) {
           accessibilityLabel="Só avisar minha família"
         >
           <Ionicons name="people-outline" size={20} color={COR.vermelho} />
-          <Text style={estilos.textoContorno}>Só avisar minha família</Text>
+          <Text style={estilos.textoContorno}>{buscando ? 'Um momento...' : 'Só avisar minha família'}</Text>
         </Pressable>
       </View>
+
+      {/* Confirmação antes de enviar: diz para quem vai e mostra a mensagem.
+          Usa a mesma janela grande da exclusão de remédio (letra e botões grandes). */}
+      <Modal visible={!!aviso} transparent animationType="fade" onRequestClose={() => setAviso(null)}>
+        <View style={estilosMedicamentos.fundoModal}>
+          <View style={estilosMedicamentos.modal} accessibilityViewIsModal>
+            <View style={estilosMedicamentos.modalIcone}>
+              <Ionicons name="logo-whatsapp" size={28} color={COR.vermelho} />
+            </View>
+            <Text style={estilosMedicamentos.modalTitulo} accessibilityRole="header">
+              Avisar {primeiroNome(aviso?.contato.nome)}?
+            </Text>
+            <Text style={estilosMedicamentos.modalTexto}>
+              Vamos abrir o WhatsApp com esta mensagem pronta. Depois, é só tocar em enviar.
+            </Text>
+            <View style={estilos.previa}>
+              <Text style={estilos.textoPrevia}>{aviso?.mensagem}</Text>
+            </View>
+            <Pressable
+              onPress={confirmarAviso}
+              style={({ pressed }) => [estilosMedicamentos.botaoExcluirConfirmar, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Text style={estilosMedicamentos.textoExcluirConfirmar}>
+                Sim, avisar {primeiroNome(aviso?.contato.nome)}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setAviso(null)}
+              style={({ pressed }) => [estilosMedicamentos.botaoManter, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+            >
+              <Text style={estilosMedicamentos.textoManter}>Cancelar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
