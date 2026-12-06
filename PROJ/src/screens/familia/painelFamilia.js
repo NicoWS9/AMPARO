@@ -2,13 +2,15 @@ import { useCallback, useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 import { useAlturaBarra } from '../../components/BarraInferior';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 import { ligar } from '../../utils/abrirConversa';
+import { HUMORES } from '../../utils/humores';
 import { cores } from '../../styles/tema';
+import { TONS } from '../../styles/usuario/humorStyles';
 import { estilosPainel, coresSituacao } from '../../styles/familia/painelFamiliaStyles';
 
 // De quanto em quanto tempo o painel se atualiza sozinho enquanto está aberto
@@ -62,6 +64,35 @@ function LinhaDose({ dose }) {
         </Text>
       </View>
       <Selo situacao={dose.situacao} />
+    </View>
+  );
+}
+
+// O que a pessoa respondeu em "Como você está hoje?" (humor = { valor, hora } ou null)
+function CartaoHumor({ humor, nome }) {
+  const opcao = HUMORES.find((h) => h.id === humor?.valor);
+  const precisaAjuda = opcao?.id === 'preciso_ajuda';
+  const tom = TONS[opcao?.tom];
+  const titulo = opcao ? opcao.frase : 'Ainda não respondeu hoje';
+  const convite = precisaAjuda || opcao?.id === 'nao_estou_bem' ? ` · Ligue para ${nome}` : '';
+  const subtitulo = opcao ? `Respondeu às ${humor.hora}${convite}` : `Quando ${nome} responder, aparece aqui.`;
+  return (
+    <View
+      style={[estilosPainel.emergenciaCard, precisaAjuda && estilosPainel.emergenciaAlerta]}
+      accessible
+      accessibilityLabel={`${titulo}. ${subtitulo}`}
+    >
+      <View style={[estilosPainel.emergenciaIcone, { backgroundColor: tom?.fundo ?? coresSituacao.pulado.fundo }]}>
+        <MaterialCommunityIcons
+          name={opcao?.icone ?? 'help'}
+          size={26}
+          color={tom?.icone ?? coresSituacao.pulado.texto}
+        />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={estilosPainel.emergenciaTitulo}>{titulo}</Text>
+        <Text style={estilosPainel.emergenciaSubtitulo}>{subtitulo}</Text>
+      </View>
     </View>
   );
 }
@@ -175,7 +206,7 @@ export default function PainelFamilia() {
 
 // O painel em si (só aparece depois que os dados chegaram)
 function Conteudo({ painel }) {
-  const { acompanhado, doses, emergencias, atualizadoAs } = painel;
+  const { acompanhado, doses, emergencias, humor, atualizadoAs } = painel;
   const nomePessoa = primeiroNome(acompanhado.nome);
   const total = doses.length;
   const tomados = doses.filter((d) => d.situacao === 'tomado').length;
@@ -263,6 +294,10 @@ function Conteudo({ painel }) {
           </Pressable>
         </View>
       </View>
+
+      {/* Humor do dia */}
+      <Text style={estilosPainel.secaoTitulo}>Como {nomePessoa} está hoje</Text>
+      <CartaoHumor humor={humor} nome={nomePessoa} />
 
       {/* Remédios de hoje */}
       <Text style={estilosPainel.secaoTitulo}>Remédios de hoje</Text>

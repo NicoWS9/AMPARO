@@ -10,13 +10,10 @@ import { useMedicamentosOpcional } from '../contexts/medicamentosContext';
 import { api } from '../services/api';
 import { estilos, COR, TONS } from '../styles/perfilStyles';
 
-// Linhas da lista. "destino" = tela para abrir; sem destino, mostra "em breve".
-// soUsuario: só aparece para o idoso (essas telas não existem no lado do familiar)
+// Linhas da lista: só para o idoso (essas telas não existem no lado do familiar)
 const LINHAS = [
-  { id: 'ficha', texto: 'Minha ficha médica', icone: 'heart-outline', tom: 'rosa', destino: 'FichaMedica', soUsuario: true },
-  { id: 'contatos', texto: 'Meus contatos de apoio', icone: 'people-outline', tom: 'lilas', destino: 'Contatos', soUsuario: true },
-  { id: 'config', texto: 'Configurações', icone: 'options-outline', tom: 'azul', destino: null },
-  { id: 'familia', texto: 'Família e privacidade', icone: 'help-circle-outline', tom: 'amarelo', destino: null },
+  { id: 'ficha', texto: 'Minha ficha médica', icone: 'heart-outline', tom: 'rosa', destino: 'FichaMedica' },
+  { id: 'contatos', texto: 'Meus contatos de apoio', icone: 'people-outline', tom: 'lilas', destino: 'Contatos' },
 ];
 
 // Transforma o "perfil" do banco em texto para o chip
@@ -53,11 +50,6 @@ export default function Perfil({ navigation }) {
   const letra = (nome[0] ?? '?').toUpperCase();
   const contato = dados?.telefone || dados?.email || '';
   const perfilTexto = nomeDoPerfil(dados?.perfil);
-
-  const abrir = (linha) => {
-    if (linha.destino) navigation.navigate(linha.destino);
-    else Alert.alert('Em breve', `"${linha.texto}" ainda está sendo desenvolvida.`);
-  };
 
   const confirmarSaida = () => {
     Alert.alert('Sair da conta?', 'Você precisará entrar de novo para usar o aplicativo.', [
@@ -102,12 +94,12 @@ export default function Perfil({ navigation }) {
         </View>
 
         {/* Lista */}
-        {LINHAS.filter((l) => !l.soUsuario || dados?.perfil !== 'familia').map((linha) => {
+        {(dados?.perfil === 'familia' ? [] : LINHAS).map((linha) => {
           const tom = TONS[linha.tom];
           return (
             <Pressable
               key={linha.id}
-              onPress={() => abrir(linha)}
+              onPress={() => navigation.navigate(linha.destino)}
               style={({ pressed }) => [estilos.linha, pressed && estilos.linhaPressionada]}
               accessibilityRole="button"
               accessibilityLabel={linha.texto}

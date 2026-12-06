@@ -939,6 +939,43 @@ app.post('/emergencias/ligou', autenticar, somenteUsuario, async (req, res) => {
   }
 });
 
+// ---------- Humor do dia ----------
+// Resposta do idoso em "Como você está hoje?". Uma por dia: responder de novo troca a anterior.
+const HUMORES = ['muito_bem', 'bem', 'mais_ou_menos', 'nao_estou_bem', 'preciso_ajuda'];
+await pool.execute(`
+  CREATE TABLE IF NOT EXISTS humores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    data DATE NOT NULL,
+    valor VARCHAR(20) NOT NULL,
+    respondido_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY um_por_dia (usuario_id, data),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+`).catch((erro) => console.error('Não foi possível criar a tabela humores:', erro.code ?? erro.message));
+
+// POST /humor  { valor: 'bem' }  (só o idoso)
+// Responde { familiares }: quantos familiares acompanham essa pessoa (0 = ninguém vai ver)
+app.post('/humor', autenticar, somenteUsuario, async (req, res) => {
+  const valor = req.body?.valor;
+  if (!HUMORES.includes(valor)) return res.status(400).json({ erro: 'Resposta inválida.' });
+  try {
+    await pool.execute(
+      `INSERT INTO humores (usuario_id, data, valor) VALUES (?, CURDATE(), ?)
+       ON DUPLICATE KEY UPDATE valor = VALUES(valor), respondido_em = NOW()`,
+      [req.usuario.id, valor]
+    );
+    const [[{ familiares }]] = await pool.execute(
+      'SELECT COUNT(*) AS familiares FROM vinculos_familia WHERE acompanhado_id = ?',
+      [req.usuario.id]
+    );
+    res.json({ familiares });
+  } catch (erro) {
+    console.error('Erro ao salvar humor:', erro.code ?? erro.message);
+    res.status(500).json({ erro: 'Não foi possível enviar sua resposta.' });
+  }
+});
+
 // ---------- Painel do familiar ----------
 
 // Depois de quantos minutos do horário uma dose não tomada conta como "atrasada"
@@ -950,6 +987,7 @@ const MINUTOS_TOLERANCIA_DOSE = 30;
 //   { acompanhado: { nome, telefone },
 //     doses: [{ id, hora, nome, dose, situacao: 'tomado'|'pulado'|'atrasado'|'pendente', tomadoAs }],
 //     emergencias: [{ id, tipo, hora, ligacaoConfirmadaAs }],
+//     humor: { valor, hora } ou null (ainda não respondeu hoje),
 //     atualizadoAs: 'HH:MM' }
 app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
   try {
@@ -999,6 +1037,12 @@ app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
       [acompanhado.id]
     );
 
+    // 4) Como a pessoa disse que está hoje
+    const [humores] = await pool.execute(
+      "SELECT valor, DATE_FORMAT(respondido_em, '%H:%i') AS hora FROM humores WHERE usuario_id = ? AND data = CURDATE()",
+      [acompanhado.id]
+    );
+
     const [[{ agora }]] = await pool.query("SELECT DATE_FORMAT(NOW(), '%H:%i') AS agora");
 
     res.json({
@@ -1016,6 +1060,7 @@ app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
         tomadoAs: d.status === 'tomado' ? d.registradoAs : null,
       })),
       emergencias,
+      humor: humores[0] ?? null,
       atualizadoAs: agora,
     });
   } catch (erro) {

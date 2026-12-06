@@ -3,7 +3,7 @@
 -- não apaga nem troca nenhum dado.
 -- Como usar: phpMyAdmin > clique no banco "amparo" > aba Importar > escolha este arquivo > Executar.
 --
--- As tabelas codigos_senha, codigos_vinculo, emergencias e lembretes não estão aqui
+-- As tabelas codigos_senha, codigos_vinculo, emergencias, humores e lembretes não estão aqui
 -- porque o próprio backend cria quando liga.
 
 SET NAMES utf8mb4;

@@ -113,7 +113,10 @@ export const api = {
     requisicao('/emergencias', { metodo: 'POST', corpo: { tipo } }),
   // "Liguei para o SAMU": confirma o último pedido de SAMU
   confirmarLigacaoSamu: () => requisicao('/emergencias/ligou', { metodo: 'POST' }),
-  // Painel do familiar: { ok: true, acompanhado, doses, emergencias, atualizadoAs }
+  // "Como você está hoje?" (valor = id de utils/humores.js): { ok: true, familiares: 1 }
+  enviarHumor: (valor) =>
+    requisicao('/humor', { metodo: 'POST', corpo: { valor }, erroPadrao: 'Não foi possível enviar sua resposta.' }),
+  // Painel do familiar: { ok: true, acompanhado, doses, emergencias, humor, atualizadoAs }
   painelFamilia: () =>
     requisicao('/familia/painel', { erroPadrao: 'Não foi possível carregar o painel.' }),
   // Histórico dos últimos 7 dias da pessoa acompanhada:
@@ -187,7 +190,7 @@ export const api = {
   // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
   marcarTomado: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),
-    // Ficha médica de quem está logado
+  // Ficha médica de quem está logado
   buscarFichaMedica: () => requisicao('/ficha-medica'),
   salvarFichaMedica: (dados) =>
     requisicao('/ficha-medica', {

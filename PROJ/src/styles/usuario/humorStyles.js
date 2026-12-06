@@ -43,6 +43,7 @@ export const estilos = StyleSheet.create({
     color: COR.texto,
   },
   subtitulo: { fontSize: 15, lineHeight: 21, color: COR.textoSuave, marginBottom: 18 },
+  enviado: { fontWeight: '800', color: '#2F6B45' },
 
   // Opções
   opcao: {

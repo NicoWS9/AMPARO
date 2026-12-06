@@ -1,53 +1,64 @@
-import { useState, useEffect } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { View, Text, Pressable, ScrollView, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAlturaBarra } from '../../components/BarraInferior';
+import { api } from '../../services/api';
 import { estilos, COR, TONS } from '../../styles/usuario/humorStyles';
-import { isoDoDia } from '../../utils/formularios';
+import { HUMORES } from '../../utils/humores';
 
-const OPCOES = [
-  { id: 'muito_bem', texto: 'Muito bem', icone: 'emoticon-excited-outline', tom: 'azul' },
-  { id: 'bem', texto: 'Bem', icone: 'emoticon-happy-outline', tom: 'azul' },
-  { id: 'mais_ou_menos', texto: 'Mais ou menos', icone: 'emoticon-neutral-outline', tom: 'amarelo' },
-  { id: 'nao_estou_bem', texto: 'Não estou bem', icone: 'emoticon-sad-outline', tom: 'amarelo' },
-  { id: 'preciso_ajuda', texto: 'Preciso de ajuda', icone: 'emoticon-cry-outline', tom: 'rosa' },
-];
-
-// Guarda a resposta de hoje no próprio celular
-async function salvarHumor(valor) {
-  try {
-    const hoje = isoDoDia(new Date()); // data do celular (toISOString viraria "amanhã" depois das 21h)
-    await AsyncStorage.setItem('humorDoDia', JSON.stringify({ data: hoje, valor }));
-  } catch (e) {
-    // se não salvar, a tela continua funcionando
-  }
-  // TODO: enviar a resposta para o servidor / avisar a família (api.js)
-}
-
+// "Como você está hoje?": a resposta vai para o servidor e aparece no painel da família.
 export default function HumorDoDia({ navigation }) {
   const insets = useSafeAreaInsets();
   const alturaBarra = useAlturaBarra();
   const [selecionado, setSelecionado] = useState(null);
 
+  const [enviado, setEnviado] = useState(''); // texto de confirmação
+  const enviando = useRef(false); // ignora toques repetidos
+  const aberta = useRef(false);
+  const temporizador = useRef(null);
+
   // Cada vez que a tela abre, começa sem nada escolhido
-  useEffect(() => {
-    const sair = navigation.addListener('focus', () => setSelecionado(null));
-    return sair;
-  }, [navigation]);
+  useFocusEffect(
+    useCallback(() => {
+      aberta.current = true;
+      enviando.current = false;
+      setSelecionado(null);
+      setEnviado('');
+      return () => {
+        aberta.current = false;
+        clearTimeout(temporizador.current);
+      };
+    }, [])
+  );
 
   const voltar = () => {
     if (navigation?.canGoBack?.()) navigation.goBack();
   };
 
   const escolher = async (opcao) => {
+    if (enviando.current) return;
+    enviando.current = true;
     setSelecionado(opcao.id);
-    await salvarHumor(opcao.id);
-    // Quem precisa de ajuda vai direto para a tela de Emergência
-    setTimeout(() => {
-      navigation.navigate(opcao.id === 'preciso_ajuda' ? 'Emergencia' : 'Início');
-    }, 350);
+
+    // Quem precisa de ajuda vai direto para a Emergência, sem esperar a internet
+    if (opcao.id === 'preciso_ajuda') {
+      api.enviarHumor(opcao.id);
+      navigation.navigate('Emergencia');
+      return;
+    }
+
+    const resposta = await api.enviarHumor(opcao.id);
+    if (!aberta.current) return; // a pessoa já saiu da tela
+    if (!resposta.ok) {
+      enviando.current = false;
+      setSelecionado(null);
+      Alert.alert('Sua resposta não foi enviada', resposta.erro);
+      return;
+    }
+    setEnviado(resposta.familiares > 0 ? 'Pronto! Enviado para sua família.' : 'Pronto! Resposta salva.');
+    temporizador.current = setTimeout(() => navigation.navigate('Início'), 1500);
   };
 
   const pular = () => navigation.navigate('Início');
@@ -74,12 +85,12 @@ export default function HumorDoDia({ navigation }) {
           </View>
         </View>
 
-        <Text style={estilos.subtitulo}>
-          Um toque basta. Sua família gosta de saber como você está.
+        <Text style={[estilos.subtitulo, !!enviado && estilos.enviado]} accessibilityLiveRegion="polite">
+          {enviado || 'Um toque basta. Sua família gosta de saber como você está.'}
         </Text>
 
         {/* Opções */}
-        {OPCOES.map((opcao) => {
+        {HUMORES.map((opcao) => {
           const tom = TONS[opcao.tom];
           return (
             <Pressable
