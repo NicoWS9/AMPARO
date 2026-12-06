@@ -31,7 +31,8 @@
         {
           "contactsPermission": "O Amparo salva seus contatos de apoio na agenda do celular."
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

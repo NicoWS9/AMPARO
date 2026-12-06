@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import LogoAmparo from './logoAmparo';
 import { cores, estilosComuns } from '../styles/tema';
-import { estilosCadastro } from '../styles/cadastroStyles';
+import { estilosCadastro } from '../styles/entrada/cadastroStyles';
 
 // Linha do topo: botão redondo de voltar à esquerda e logo à direita.
 // Usada nas telas de cadastro e na Escolha do perfil.

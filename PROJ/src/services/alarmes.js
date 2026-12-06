@@ -12,10 +12,11 @@ export const ADIAR_MINUTOS = 10;
 const DIAS_A_FRENTE = 7;
 const LIMITE = 60; // o iPhone guarda no máximo 64 avisos agendados
 
-// Com o app ABERTO na hora do remédio: toca o som, mas no lugar do aviso de cima aparece a tela de alarme
+// Com o app ABERTO na hora do remédio: toca o som, mas no lugar do aviso de cima aparece a tela de alarme.
+// Já o lembrete da família ("Joao te cutucou") aparece como aviso normal, porque não tem tela própria.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
+  handleNotification: async (notificacao) => ({
+    shouldShowBanner: notificacao.request.content.data?.tipo === 'lembrete',
     shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,

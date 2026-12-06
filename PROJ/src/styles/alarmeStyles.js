@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { corMedicamentos as COR } from './medicamentosStyles';
+import { corMedicamentos as COR } from './usuario/medicamentosStyles';
 import { fonteSerifada } from './tema';
 
 const DOURADO = COR.progresso; // '#E8B84A'

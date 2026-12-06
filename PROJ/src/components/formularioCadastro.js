@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import CabecalhoCadastro from './cabecalhoCadastro';
 import CampoTexto from './campoTexto';
 import { cores, estilosComuns } from '../styles/tema';
-import { estilosCadastro } from '../styles/cadastroStyles';
+import { estilosCadastro } from '../styles/entrada/cadastroStyles';
 import { formatarTelefone } from '../utils/formularios';
 
 //Estado e envio
@@ -31,6 +31,21 @@ export function useFormularioCadastro({ inicial, validar, montar, onCadastrar })
     if (erros[campo]) setErros((atual) => ({ ...atual, [campo]: undefined }));
   };
 
+  // Erros do servidor: aparecem embaixo do campo certo. Se algum não tiver
+  // campo na tela (ex.: 'perfil'), mostra a mensagem geral para não sumir.
+  // Exportada também para a etapa do código do familiar usar.
+  const mostrarErros = (resultado) => {
+    if (!ativo.current) return;
+    const doServidor = resultado.campos ?? {};
+    const semCampoNaTela = Object.keys(doServidor).some((campo) => !(campo in dados));
+    setErros(doServidor);
+    setErroGeral(
+      Object.keys(doServidor).length === 0 || semCampoNaTela
+        ? resultado.erro ?? 'Não foi possível cadastrar.'
+        : ''
+    );
+  };
+
   const cadastrar = async () => {
     if (enviandoRef.current) return;
 
@@ -44,24 +59,14 @@ export function useFormularioCadastro({ inicial, validar, montar, onCadastrar })
     try {
       const resultado = await onCadastrar?.(montar(dados));
       if (!ativo.current || !resultado || resultado.ok !== false) return;
-
-      // Erros do servidor: aparecem embaixo do campo certo. Se algum não tiver
-      // campo na tela (ex.: 'perfil'), mostra a mensagem geral para não sumir.
-      const doServidor = resultado.campos ?? {};
-      const semCampoNaTela = Object.keys(doServidor).some((campo) => !(campo in dados));
-      setErros(doServidor);
-      setErroGeral(
-        Object.keys(doServidor).length === 0 || semCampoNaTela
-          ? resultado.erro ?? 'Não foi possível cadastrar.'
-          : ''
-      );
+      mostrarErros(resultado);
     } finally {
       enviandoRef.current = false;
       if (ativo.current) setEnviando(false);
     }
   };
 
-  return { dados, erros, mudar, enviando, erroGeral, cadastrar };
+  return { dados, erros, mudar, enviando, erroGeral, cadastrar, mostrarErros };
 }
 
 // ---------- Nome, telefone, e-mail e senha ----------
@@ -171,6 +176,8 @@ export function TelaCadastro({
   onTenhoConta,
   onTrocarPerfil,
   textoTrocarPerfil,
+  textoBotao = 'Criar conta',          // o familiar usa "Enviar código"
+  textoEnviando = 'Criando conta...',
   children,
 }) {
   const voltar = onVoltar ?? (() => navigation?.goBack());
@@ -207,7 +214,7 @@ export function TelaCadastro({
             onPress={onCriar}
             disabled={enviando}
             accessibilityRole="button"
-            accessibilityLabel="Criar conta"
+            accessibilityLabel={textoBotao}
             accessibilityState={{ busy: enviando, disabled: enviando }}
             style={({ pressed }) => [
               estilosCadastro.botao,
@@ -216,7 +223,7 @@ export function TelaCadastro({
             ]}
           >
             <Text style={estilosCadastro.botaoTexto}>
-              {enviando ? 'Criando conta...' : 'Criar conta'}
+              {enviando ? textoEnviando : textoBotao}
             </Text>
           </Pressable>
 

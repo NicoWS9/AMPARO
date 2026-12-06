@@ -15,11 +15,22 @@ export function useAlturaBarra() {
   return BARRA_ALTURA + Math.max(insets.bottom, 10);
 }
 //-------------------------------------------
-// Só estas três rotas aparecem na barra.
-const ABAS = [
+// Abas de cada "lado" do app. A barra é a mesma; só muda a lista.
+//   rota - nome da tela no navigator (App.js). Aba sem tela registrada não faz nada ao tocar.
+
+// Quem usa o app (idoso)
+export const ABAS_USUARIO = [
   { rota: 'Início', rotulo: 'Hoje', icone: 'home-outline', iconeAtivo: 'home' },
   { rota: 'Agenda', rotulo: 'Agenda', icone: 'calendar-outline', iconeAtivo: 'calendar' },
   { rota: 'Perfil', rotulo: 'Perfil', icone: 'person-outline', iconeAtivo: 'person' },
+];
+
+// Familiar / cuidador
+export const ABAS_FAMILIA = [
+  { rota: 'Painel', rotulo: 'Painel', icone: 'home-outline', iconeAtivo: 'home' },
+  { rota: 'RemediosFamilia', rotulo: 'Remédios', icone: 'medkit-outline', iconeAtivo: 'medkit' },
+  { rota: 'Historico', rotulo: 'Histórico', icone: 'stats-chart-outline', iconeAtivo: 'stats-chart' },
+  { rota: 'Conta', rotulo: 'Conta', icone: 'person-outline', iconeAtivo: 'person' },
 ];
 
 // Acompanha a opção "Reduzir transparência" do iOS.
@@ -60,7 +71,8 @@ function ItemAba({ aba, ativa, aoPressionar }) {
 
 // Barra flutuante em vidro: a única do app. Entregue ao navigator via `tabBar`,
 // por isso aparece em todas as telas (inclusive nas internas).
-export default function BarraInferior({ state, navigation }) {
+//   abas - ABAS_USUARIO (padrão) ou ABAS_FAMILIA
+export default function BarraInferior({ state, navigation, abas = ABAS_USUARIO }) {
   const insets = useSafeAreaInsets();
   const semTransparencia = useReduzirTransparencia();
   const usarVidro = Platform.OS === 'ios' && !semTransparencia;
@@ -99,7 +111,7 @@ export default function BarraInferior({ state, navigation }) {
               <View style={[StyleSheet.absoluteFill, estilosBarraInferior.pelicula]} />
             </>
           )}
-          {ABAS.map((aba) => (
+          {abas.map((aba) => (
             <ItemAba
               key={aba.rota}
               aba={aba}

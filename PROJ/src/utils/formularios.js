@@ -161,6 +161,46 @@ export function montarMedicamento({ nome, quantidade, hora, minuto, intervalo, d
   };
 }
 
+// O CONTRÁRIO do montarMedicamento: pega um remédio salvo (GET /medicamentos/:id)
+// e devolve os campos do formulário, para abrir a tela já preenchida na edição.
+//   { nome, dose: '2 comprimidos', horarios: ['08:00', '20:00'], dias: null|[1,3], dataFim: null|'2026-12-20' }
+export function formularioDoMedicamento({ nome, dose, horarios, dias, dataFim }, hoje = new Date()) {
+  const quantidade = Math.min(10, Math.max(1, parseInt(dose, 10) || 1));
+
+  // A "primeira dose do dia" é o primeiro horário a partir das 05:00
+  // (ex.: 00:00, 08:00, 16:00 -> começa às 08:00, que é como a pessoa pensa)
+  const ordenados = [...horarios].sort();
+  const primeira = ordenados.find((h) => h >= '05:00') ?? ordenados[0] ?? '08:00';
+  const [hora, minuto] = primeira.split(':');
+
+  // De quanto em quanto tempo: 24 / quantidade de horários, se os horários forem
+  // mesmo de N em N horas. Se não forem (cadastro antigo), a pessoa escolhe de novo.
+  const tentativa = 24 / ordenados.length;
+  const confere = (intervalo) =>
+    calcularHorarios(Number(hora), Number(minuto), intervalo).sort().join() === ordenados.join();
+  const intervalo = [4, 6, 8, 12, 24].includes(tentativa) && confere(tentativa) ? tentativa : null;
+
+  // Por quanto tempo: quantos dias faltam até o fim, contando hoje
+  let duracao = 'continuo';
+  if (dataFim) {
+    const [a, m, d] = dataFim.split('-').map(Number);
+    const fim = new Date(a, m - 1, d);
+    const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    const restam = Math.round((fim - inicio) / 86400000) + 1;
+    duracao = restam >= 1 ? Math.min(restam, 365) : null; // já acabou: escolhe de novo
+  }
+
+  return {
+    nome,
+    quantidade,
+    hora,
+    minuto,
+    intervalo,
+    duracao,
+    todosOsDias: dias === null,
+    dias: dias ?? [],
+  };
+}
 
 // ---------- Novo compromisso (agenda) ----------
 

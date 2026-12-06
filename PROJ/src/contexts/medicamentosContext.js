@@ -92,6 +92,12 @@ export function MedicamentosProvider({ children }) {
   return <MedicamentosContext.Provider value={valor}>{children}</MedicamentosContext.Provider>;
 }
 
+// Igual ao useMedicamentos, mas devolve null fora do provider, em vez de dar erro.
+// Usado pela tela de cadastro de remédio, que também abre no app do FAMILIAR (que não tem essa lista).
+export function useMedicamentosOpcional() {
+  return useContext(MedicamentosContext);
+}
+
 export function useMedicamentos() {
   const contexto = useContext(MedicamentosContext);
   if (!contexto) throw new Error('useMedicamentos precisa estar dentro do MedicamentosProvider.');

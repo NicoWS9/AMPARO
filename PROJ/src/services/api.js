@@ -91,6 +91,47 @@ const buscarUsuarioLogado = () => requisicao('/me');
 
 export const api = {
   cadastrar,
+  // Cadastro de familiar, 1º passo: manda os dados do formulário e o servidor envia
+  // um SMS com o código para o celular da pessoa acompanhada.
+  // Devolve { ok: true, segundosParaReenviar } ou { ok: false, erro, campos }
+  enviarCodigoFamiliar: (dados) =>
+    requisicao('/cadastro/codigo', {
+      metodo: 'POST',
+      corpo: dados,
+      erroPadrao: 'Não foi possível enviar o código. Tente de novo.',
+    }),
+  // Esqueci a senha, 1º passo: SMS com o código para o telefone cadastrado.
+  // Devolve { ok: true, segundosParaReenviar } ou { ok: false, erro, campos }
+  pedirCodigoSenha: (telefone) =>
+    requisicao('/senha/codigo', {
+      metodo: 'POST',
+      corpo: { telefone },
+      erroPadrao: 'Não foi possível enviar o código. Tente de novo.',
+    }),
+  // Pedido de ajuda do idoso (tela Emergência). tipo: 'samu' ou 'familia'
+  registrarEmergencia: (tipo) =>
+    requisicao('/emergencias', { metodo: 'POST', corpo: { tipo } }),
+  // "Liguei para o SAMU": confirma o último pedido de SAMU
+  confirmarLigacaoSamu: () => requisicao('/emergencias/ligou', { metodo: 'POST' }),
+  // Painel do familiar: { ok: true, acompanhado, doses, emergencias, atualizadoAs }
+  painelFamilia: () =>
+    requisicao('/familia/painel', { erroPadrao: 'Não foi possível carregar o painel.' }),
+  // Histórico dos últimos 7 dias da pessoa acompanhada:
+  // { ok: true, dono, hoje, dias, resumo, porRemedio, atencao } (veja GET /familia/historico)
+  historicoFamilia: () =>
+    requisicao('/familia/historico', { erroPadrao: 'Não foi possível carregar o histórico.' }),
+  // Familiar "cutuca" a pessoa que acompanha: { ok: true, para: 'Nicolas' }
+  enviarLembrete: () =>
+    requisicao('/familia/lembrete', { metodo: 'POST', erroPadrao: 'Não foi possível enviar o lembrete.' }),
+  // Idoso: lembretes novos da família { ok: true, lembretes: [{ id, de, hora }] }
+  buscarLembretes: () => requisicao('/lembretes'),
+  // Esqueci a senha, 2º passo: { telefone, codigo, senha } -> { ok: true } ou { ok: false, erro, campos }
+  trocarSenha: (dados) =>
+    requisicao('/senha/nova', {
+      metodo: 'POST',
+      corpo: dados,
+      erroPadrao: 'Não foi possível trocar a senha. Tente de novo.',
+    }),
   login,
   buscarUsuarioLogado,
   // Remédios de hoje de quem está logado: { ok: true, medicamentos: [...] }
@@ -101,6 +142,20 @@ export const api = {
       metodo: 'POST',
       corpo: dados,
       erroPadrao: 'Não foi possível salvar o remédio. Tente de novo.',
+    }),
+  // Todos os remédios cadastrados (do idoso, ou da pessoa que o familiar acompanha):
+  // { ok: true, dono: { nome }, medicamentos: [{ id, nome, dose, horarios, dias, dataFim }] }
+  listarTodosMedicamentos: () =>
+    requisicao('/medicamentos/lista', { erroPadrao: 'Não foi possível carregar os remédios.' }),
+  // Um remédio, para abrir a edição: { ok: true, medicamento: {...} }
+  buscarMedicamento: (id) =>
+    requisicao(`/medicamentos/${encodeURIComponent(id)}`, { erroPadrao: 'Não foi possível abrir o remédio.' }),
+  // Salva a edição (mesmo corpo do criarMedicamento)
+  atualizarMedicamento: (id, dados) =>
+    requisicao(`/medicamentos/${encodeURIComponent(id)}`, {
+      metodo: 'PUT',
+      corpo: dados,
+      erroPadrao: 'Não foi possível salvar as alterações. Tente de novo.',
     }),
   // Agenda dos 7 dias a partir de `de` ('AAAA-MM-DD'): { ok: true, medicamentos, compromissos }
   buscarAgenda: (de) => requisicao(`/agenda?de=${encodeURIComponent(de)}`),

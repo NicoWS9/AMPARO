@@ -105,6 +105,9 @@ export function validarCadastro(corpo) {
       parentesco,
       telefoneAcompanhado,
       recebeAlertas,
+      // Código do SMS (só do familiar). Quem confere é o server.js, porque ele precisa
+      // existir só no 2º passo: no 1º o familiar ainda está pedindo o código.
+      codigo: somenteNumeros(c.codigo),
     },
   };
 }
@@ -219,4 +222,29 @@ export function validarLogin(corpo) {
   const login = digitado.includes('@') ? digitado.toLowerCase() : somenteNumeros(digitado);
 
   return { campos, dados: { login, senha } };
+}
+// "Esqueci minha senha". O app manda:
+//   1º passo (pedir o código): { telefone }
+//   2º passo (trocar a senha): { telefone, codigo, senha }
+// comCodigo = true confere também o código e a senha nova.
+export function validarNovaSenha(corpo, { comCodigo = false } = {}) {
+  const c = corpo && typeof corpo === 'object' ? corpo : {};
+  const campos = {};
+
+  const telefone = somenteNumeros(c.telefone);
+  const codigo = somenteNumeros(c.codigo);
+  const senha = typeof c.senha === 'string' ? c.senha : '';
+
+  if (!telefoneValido(telefone)) campos.telefone = 'Digite o telefone com DDD.';
+
+  if (comCodigo) {
+    if (codigo.length !== 6) campos.codigo = 'Digite os 6 números do código.';
+    if (senha.length < 6) {
+      campos.senha = 'A senha precisa ter pelo menos 6 caracteres.';
+    } else if (Buffer.byteLength(senha) > 72) {
+      campos.senha = 'A senha pode ter no máximo 72 caracteres.'; // limite do bcrypt
+    }
+  }
+
+  return { campos, dados: { telefone, codigo, senha } };
 }
