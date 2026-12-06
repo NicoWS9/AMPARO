@@ -4,6 +4,7 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import rotasFichaMedica from './rotasFichaMedica.js';
 import { pool } from './db.js'; // o db.js também carrega o .env
 import {
   validarCadastro,
@@ -25,7 +26,7 @@ const VALIDADE_TOKEN = '7d'; // depois de 7 dias a pessoa precisa entrar de novo
 const app = express();
 app.use(cors());
 app.use(express.json());
-
+app.use(rotasFichaMedica);
 // ---------- Token (JWT) ----------
 
 // Cria o token de quem acabou de entrar. Dentro dele vão só o id e o perfil

@@ -213,7 +213,7 @@ export default function Inicio({ navigation }) {
           corFundo={cores.lilasFundo}
           titulo="Como você está hoje?"
           subtitulo="Um toque avisa sua família"
-          onPress={() => navigation.navigate('Contatos')}
+          onPress={() => navigation.navigate('HumorDoDia')}
         />
 
         {/* Meus medicamentos */}

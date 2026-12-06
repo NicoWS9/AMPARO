@@ -124,4 +124,12 @@ export const api = {
   // Marca uma dose (o id é o do horário, vindo de listarMedicamentos) como tomada hoje
   marcarTomado: (horarioId) =>
     requisicao(`/medicamentos/doses/${encodeURIComponent(horarioId)}/tomar`, { metodo: 'POST' }),
+    // Ficha médica de quem está logado
+  buscarFichaMedica: () => requisicao('/ficha-medica'),
+  salvarFichaMedica: (dados) =>
+    requisicao('/ficha-medica', {
+      metodo: 'PUT',
+      corpo: dados,
+      erroPadrao: 'Não foi possível salvar a ficha médica. Tente de novo.',
+    }),
 };
