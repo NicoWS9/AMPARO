@@ -16,6 +16,8 @@ import Emergencia from '../screens/usuario/emergencia';
 import Contatos from '../screens/usuario/contatos';
 import AjudaEnviada from '../screens/usuario/ajudaEnviada';
 import NovoContato from '../screens/usuario/novoContato';
+import HumorDoDia from '../screens/usuario/humorDoDia';
+import FichaMedica from '../screens/usuario/fichaMedica';
 import Perfil from '../screens/perfil';
 
 const Tab = createBottomTabNavigator();
@@ -49,6 +51,8 @@ export default function AppUsuario() {
           <Tab.Screen name="NovoCompromisso" component={NovoCompromisso} />
           <Tab.Screen name="Emergencia" component={Emergencia} />
           <Tab.Screen name="AjudaEnviada" component={AjudaEnviada} />
+          <Tab.Screen name="HumorDoDia" component={HumorDoDia} />
+          <Tab.Screen name="FichaMedica" component={FichaMedica} />
         </Tab.Navigator>
       </NavigationContainer>
       {/* Tela "Hora do remédio": fica por cima de qualquer tela do app */}

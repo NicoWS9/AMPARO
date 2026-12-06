@@ -5,6 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import rotasFichaMedica from './rotasFichaMedica.js';
 import { pool } from './db.js'; // o db.js também carrega o .env
 import { enviarSms } from './sms.js';
 import { caixaDeCodigos, MINUTOS_VALIDADE_CODIGO } from './codigos.js';
@@ -1230,6 +1231,9 @@ app.get('/familia/historico', autenticar, somenteFamilia, async (req, res) => {
     res.status(500).json({ erro: 'Não foi possível carregar o histórico.' });
   }
 });
+
+// ---------- Ficha médica (rotas no arquivo rotasFichaMedica.js) ----------
+app.use(rotasFichaMedica(autenticar, somenteUsuario));
 
 // JSON mal formado no pedido
 app.use((erro, req, res, next) => {
