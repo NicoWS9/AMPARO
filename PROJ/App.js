@@ -20,8 +20,8 @@ function Rotas() {
   // Não logado: telas de entrada (boas-vindas, login, cadastro).
   if (!usuario) return <FluxoEntrada />;
 
-  // Logado: o "perfil" vem do banco (coluna usuarios.perfil) junto com o login.
-  // 'familia' vê o painel de acompanhamento; 'usuario' (o idoso) vê o app normal.
+  // Logado: o "perfil" vem do banco
+  //'familia' vê o painel de acompanhamento; 'usuario' (o idoso) vê o app normal.
   return usuario.perfil === 'familia' ? <AppFamilia /> : <AppUsuario />;
 }
 
