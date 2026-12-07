@@ -1,14 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import {View, Text,TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator,} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -19,35 +10,15 @@ import { useMedicamentosOpcional } from '../../contexts/medicamentosContext';
 import { api } from '../../services/api';
 import { corMedicamentos as COR, estilosMedicamentos } from '../../styles/usuario/medicamentosStyles';
 import { estilosNovoMedicamento as estilos } from '../../styles/usuario/novoMedicamentoStyles';
-import {
-  somenteNumeros,
-  doisDigitos,
-  calcularHorarios,
-  periodoDoDia,
-  ultimoDia,
-  validarMedicamento,
-  montarMedicamento,
-  formularioDoMedicamento,
-} from '../../utils/formularios';
+import {somenteNumeros, doisDigitos, calcularHorarios, periodoDoDia, ultimoDia,validarMedicamento, montarMedicamento, formularioDoMedicamento,} from '../../utils/formularios';
 
 // hora/minuto: a primeira dose do dia. intervalo: de quantas em quantas horas.
-// duracao: quantos dias, ou 'continuo'. null = ainda não escolheu
-const VAZIO = {
-  nome: '',
-  quantidade: 1,
-  hora: '08',
-  minuto: '00',
-  intervalo: null,
-  duracao: null,
-  todosOsDias: true,
-  dias: [],
-};
+const VAZIO = { nome: '', quantidade: 1, hora: '08', minuto: '00', intervalo: null, duracao: null, todosOsDias: true, dias: [],};
 
 // As opções da receita, em horas. 24 = 1 vez por dia
 const INTERVALOS = [4, 6, 8, 12, 24];
 
-// Por quanto tempo: um número de dias (a pessoa escolhe qualquer um, de 1 a MAX_DIAS)
-// ou 'continuo' = remédio de todo dia, sem data para acabar (pressão, diabetes...)
+// Por quanto tempo: um número de dias 
 const DIAS_INICIAIS = 7; // valor que aparece ao tocar em "Por alguns dias"
 const MAX_DIAS = 365;
 
@@ -111,10 +82,6 @@ function ColunaRelogio({ valor, setValor, maximo, passo, legenda }) {
     </View>
   );
 }
-
-//   inicial      - campos do formulário (VAZIO no cadastro; os do remédio na edição)
-//   medicamentoId - só na edição: o remédio que vai ser alterado
-//   donoNome     - só no app do familiar: o nome de quem toma o remédio (muda os textos)
 function Formulario({ navigation, aoSalvar, inicial = VAZIO, medicamentoId, donoNome }) {
   const insets = useSafeAreaInsets();
   const alturaBarra = useAlturaBarra();
@@ -427,11 +394,6 @@ function Formulario({ navigation, aoSalvar, inicial = VAZIO, medicamentoId, dono
 }
 
 // Cadastro E edição de remédio, no app do idoso e no do familiar.
-// Parâmetros da navegação (todos opcionais):
-//   medicamentoId - abre em modo EDITAR, já preenchido com os dados desse remédio
-//   donoNome      - nome de quem toma (o familiar usa: "A que horas Maria toma...")
-// As telas da barra continuam montadas depois de sair delas. Trocar a `key` depois de salvar
-// (ou ao abrir outro remédio) recria o formulário do zero, sem os dados do anterior.
 export default function NovoMedicamento({ navigation, route }) {
   const { medicamentoId = null, donoNome } = route?.params ?? {};
   const [versao, setVersao] = useState(0);

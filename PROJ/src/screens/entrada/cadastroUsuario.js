@@ -5,7 +5,6 @@ import {CamposBasicos, TelaCadastro, useFormularioCadastro,} from '../../compone
 import { formatarData, dataParaISO, dataValida, validarDadosBasicos, montarDadosBasicos,} from '../../utils/formularios';
 
 // O nome do campo é igual ao que o servidor usa: assim um erro vindo dele
-// ({ campos: { dataNascimento } }) aparece embaixo do campo certo.
 const VAZIO = { nome: '', telefone: '', email: '', senha: '', dataNascimento: '' };
 
 function validar(dados) {
@@ -23,11 +22,6 @@ const montar = (dados) => ({
 });
 
 // Cadastro de quem usa o app (perfil "usuario").
-// Props (todas opcionais):
-//   onCadastrar(dados) - chamada quando o formulário está certo (pode devolver uma Promise
-//       com { ok, erro, campos }: os erros do servidor aparecem na tela). `dados` já vem pronto para o banco:
-//       { nome, telefone (só números), email (ou null), senha, dataNascimento ('AAAA-MM-DD'), perfil: 'usuario' }
-//   onVoltar, onTenhoConta, onTrocarPerfil - navegação (ou use `navigation`: goBack / 'Login')
 export default function CadastroUsuario({ onCadastrar, ...navegacao }) {
   const form = useFormularioCadastro({ inicial: VAZIO, validar, montar, onCadastrar });
   const { dados, erros, mudar } = form;

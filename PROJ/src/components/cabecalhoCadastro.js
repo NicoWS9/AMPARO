@@ -1,12 +1,10 @@
 import { View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
 import LogoAmparo from './logoAmparo';
 import { cores, estilosComuns } from '../styles/tema';
 import { estilosCadastro } from '../styles/entrada/cadastroStyles';
 
 // Linha do topo: botão redondo de voltar à esquerda e logo à direita.
-// Usada nas telas de cadastro e na Escolha do perfil.
 export function TopoComLogo({ onVoltar }) {
   return (
     <View style={estilosComuns.topo}>
@@ -25,8 +23,7 @@ export function TopoComLogo({ onVoltar }) {
   );
 }
 
-// Topo comum das telas de cadastro: voltar + logo, etiqueta do perfil, título e subtítulo.
-//   familia  - false: etiqueta azul ("Eu uso o app") | true: etiqueta lilás ("Sou da família")
+// Topo comum das telas de cadastro
 export default function CabecalhoCadastro({ onVoltar, familia, titulo, subtitulo }) {
   return (
     <>

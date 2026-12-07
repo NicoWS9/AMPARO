@@ -1,6 +1,4 @@
 // Abertura do app: toca o assets/splash.mp4 por cima de tudo, toda vez que o app abre.
-// Enquanto isso o app já carrega por trás (confere o login, busca os remédios...).
-// Tocar na tela pula a abertura: numa emergência ninguém pode ficar esperando o vídeo.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -39,7 +37,6 @@ function VideoAbertura({ aoTerminar }) {
   });
 
   // Segurança: nunca deixa a pessoa presa na abertura.
-  // (a ref guarda a versão mais nova do terminar, para o relógio não recomeçar)
   const terminarAtual = useRef(terminar);
   terminarAtual.current = terminar;
   useEffect(() => {

@@ -1,19 +1,10 @@
 import { forwardRef, useState } from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
 import { cores } from '../styles/tema';
 import { estilosCampoTexto } from '../styles/campoTextoStyles';
 
 // Campo de formulário: rótulo em cima, caixa com ícone, dica ou mensagem de erro embaixo.
-//   rotulo   - texto acima do campo
-//   opcional - mostra "(opcional)" ao lado do rótulo
-//   valor / aoMudar - o texto e a função chamada a cada digitação
-//   erro     - mensagem de erro (deixa a borda vermelha)
-//   dica     - texto de ajuda (some quando há erro)
-//   icone    - nome de um ícone Ionicons
-//   senha    - esconde o texto e mostra o botão "olho" para revelar
-// Qualquer outra prop (keyboardType, placeholder, maxLength...) vai direto para o TextInput.
 const CampoTexto = forwardRef(function CampoTexto(
   { rotulo, opcional, valor, aoMudar, erro, dica, icone, senha, ...resto },
   ref

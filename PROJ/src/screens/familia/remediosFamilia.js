@@ -44,8 +44,6 @@ function CartaoRemedio({ remedio, onPress }) {
 }
 
 // Aba "Remédios" do familiar: todos os remédios da pessoa acompanhada.
-// Tocar num remédio abre a edição; "Adicionar remédio" abre o cadastro.
-// As duas usam a MESMA tela de cadastro do idoso (NovoMedicamento).
 export default function RemediosFamilia({ navigation }) {
   const alturaBarra = useAlturaBarra();
   const [dados, setDados] = useState(null); // { dono, medicamentos }

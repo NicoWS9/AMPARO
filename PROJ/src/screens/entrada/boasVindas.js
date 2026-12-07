@@ -1,7 +1,6 @@
 import { View, Text, ScrollView, Pressable, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-
 import LogoAmparo from '../../components/logoAmparo';
 import AneisDecorativos from '../../components/aneisDecorativos';
 import { cores } from '../../styles/tema';
@@ -14,8 +13,6 @@ const BENEFICIOS = [
 ];
 
 // Tela de boas-vindas (mostrar só na primeira vez).
-// Use por props:  <BoasVindas onComecar={...} onTenhoConta={...} />
-// ou dentro de um navigator, que envia `navigation` (rotas: 'EscolhaPerfil' e 'Login').
 export default function BoasVindas({ navigation, onComecar, onTenhoConta }) {
   const comecar = onComecar ?? (() => navigation?.navigate('EscolhaPerfil'));
   const tenhoConta = onTenhoConta ?? (() => navigation?.navigate('Login'));

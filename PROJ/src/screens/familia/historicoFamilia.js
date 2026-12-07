@@ -14,7 +14,6 @@ const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const SEMANA_MINUSCULA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const primeiroNome = (nome) => (nome ?? '').trim().split(/\s+/)[0];
 
-// 'AAAA-MM-DD' -> 'Hoje' | 'Ontem' | 'sáb, 05/12'
 function quando(data, hoje) {
   if (data === hoje) return 'Hoje';
   const [a, m, d] = data.split('-').map(Number);
@@ -94,10 +93,6 @@ function ItemLegenda({ cor, texto }) {
 }
 
 // Aba "Histórico" do familiar: últimos 7 dias da pessoa acompanhada.
-//   1) gráfico das doses de cada dia
-//   2) quantas vezes cada remédio foi tomado (o que mais falha primeiro)
-//   3) "Precisa de atenção": emergências e doses esquecidas, atrasadas ou puladas
-// (de propósito não lista cada dose tomada: o que deu certo não precisa de atenção)
 export default function HistoricoFamilia() {
   const alturaBarra = useAlturaBarra();
   const [dados, setDados] = useState(null);

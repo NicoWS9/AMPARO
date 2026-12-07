@@ -14,7 +14,6 @@ import { TONS } from '../../styles/usuario/humorStyles';
 import { estilosPainel, coresSituacao } from '../../styles/familia/painelFamiliaStyles';
 
 // De quanto em quanto tempo o painel se atualiza sozinho enquanto está aberto
-// (para o familiar ver um pedido de ajuda sem precisar puxar a tela)
 const SEGUNDOS_ATUALIZAR = 30;
 
 const SITUACOES = {
@@ -122,9 +121,6 @@ function CartaoEmergencia({ emergencia, nome }) {
 }
 
 // Tela inicial de quem entra com o perfil "familia".
-// Os dados vêm do servidor (GET /familia/painel): a pessoa vinculada a este familiar,
-// os remédios dela de hoje e os pedidos de ajuda de hoje.
-// Botões: "Ligar" abre o telefone; "Enviar lembrete" cutuca a pessoa (notificação no celular dela).
 export default function PainelFamilia() {
   const alturaBarra = useAlturaBarra();
   const { usuario } = useAuth();

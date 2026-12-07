@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import BoasVindas from './boasVindas';
 import EscolhaPerfil from './escolhaPerfil';
 import Login from './login';
@@ -11,7 +10,7 @@ import CadastroFamiliar from './cadastroFamiliar';
 import { api } from '../../services/api';
 import { cores } from '../../styles/tema';
 
-// ---------- Armazenamento no celular (sobrevive a fechar o app) ----------
+// Armazenamento no celular (sobrevive a fechar o app)
 const CHAVE_BOAS_VINDAS = '@amparo:boasVindasVistas';
 
 // true se a pessoa já passou pela tela de boas-vindas
@@ -32,9 +31,6 @@ async function marcarBoasVindasVistas() {
 }
 
 // ---------- Fluxo de entrada ----------
-
-// Para onde o botão "voltar" do Android leva a partir de cada tela.
-// (nas telas que não estão aqui, ele sai do app)
 const VOLTAR_PARA = {
   esqueciSenha: 'login',
   login: 'perfil',
@@ -44,12 +40,6 @@ const ehCadastro = (passo) => passo === 'cadastroUsuario' || passo === 'cadastro
 const telaDeCadastro = (perfil) => (perfil === 'familia' ? 'cadastroFamilia' : 'cadastroUsuario');
 
 // Telas e caminhos:
-//   "Começar"             → Escolha do perfil → Cadastro (usuário ou familiar)
-//   "Já tenho uma conta"  → Login
-//   Login ⇄ Cadastro (pelo link "Criar conta" e pelo link "Entrar")
-//   Login → Esqueci minha senha → (troca a senha e já entra no app)
-// Quando o login dá certo, o AuthContext guarda o usuário e o App.js troca
-// sozinho para o app: este arquivo não precisa avisar ninguém.
 export default function FluxoEntrada() {
   // Começa "carregando" enquanto lê se a pessoa já viu as boas-vindas
   const [passo, setPasso] = useState('carregando');
@@ -91,7 +81,6 @@ export default function FluxoEntrada() {
   };
 
   // Quando o formulário de cadastro está certo: envia para o servidor.
-  // Se der erro, devolve o resultado e a própria tela de cadastro mostra a mensagem.
   const aoCadastrar = async (dados) => {
     const resultado = await api.cadastrar(dados);
     if (resultado.ok) {

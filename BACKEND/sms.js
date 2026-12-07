@@ -1,15 +1,4 @@
 // Envio de SMS. Tudo o que depende do serviço de SMS fica só neste arquivo:
-// se um dia trocar a SMSGo por outro serviço, só este arquivo muda.
-//
-// SMSGo (smsgo.com.br): serviço brasileiro. A conta nova ganha 10 SMS grátis (sem cartão);
-// depois é pago por SMS (cerca de R$ 0,10 cada).
-//
-// Sem a chave no .env  -> MODO TESTE: não envia nada, só mostra a mensagem no terminal do backend.
-// Com a chave no .env  -> envia o SMS de verdade:
-//   SMSGO_KEY=...   (a chave do painel da SMSGo, em "Minha conta > API")
-//
-// Como a SMSGo funciona: a chave fixa (SMSGO_KEY) é trocada por um "token" que vale 48 horas,
-// e é esse token que vai em cada envio. Guardamos o token e só pedimos outro quando ele vence.
 
 const { SMSGO_KEY } = process.env;
 const MODO_TESTE = !SMSGO_KEY;

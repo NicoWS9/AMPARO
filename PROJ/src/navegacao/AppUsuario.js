@@ -1,6 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-
 import BarraInferior from '../components/BarraInferior';
 import AlarmeRemedio from '../components/alarmeRemedio';
 import LembretesFamilia from '../components/lembretesFamilia';

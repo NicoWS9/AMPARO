@@ -3,20 +3,15 @@ import { View, Text, Pressable, Platform, StyleSheet, AccessibilityInfo } from '
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-
 import { cores, BARRA_ALTURA } from '../styles/tema';
 import { estilosBarraInferior } from '../styles/BarraInferiorStyles';
 
 
 // Altura total ocupada pela barra flutuante (barra + margem inferior).
-// Usado nas telas para reservar espaço no fim do conteúdo.
 export function useAlturaBarra() {
   const insets = useSafeAreaInsets();
   return BARRA_ALTURA + Math.max(insets.bottom, 10);
 }
-//-------------------------------------------
-// Abas de cada "lado" do app. A barra é a mesma; só muda a lista.
-//   rota - nome da tela no navigator (App.js). Aba sem tela registrada não faz nada ao tocar.
 
 // Quem usa o app (idoso)
 export const ABAS_USUARIO = [
@@ -70,8 +65,6 @@ function ItemAba({ aba, ativa, aoPressionar }) {
 }
 
 // Barra flutuante em vidro: a única do app. Entregue ao navigator via `tabBar`,
-// por isso aparece em todas as telas (inclusive nas internas).
-//   abas - ABAS_USUARIO (padrão) ou ABAS_FAMILIA
 export default function BarraInferior({ state, navigation, abas = ABAS_USUARIO }) {
   const insets = useSafeAreaInsets();
   const semTransparencia = useReduzirTransparencia();

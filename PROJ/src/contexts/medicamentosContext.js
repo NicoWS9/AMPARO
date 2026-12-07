@@ -1,15 +1,11 @@
 // A lista de medicamentos do dia fica AQUI, num só lugar.
-// A tela Início e a tela Medicamentos leem desta mesma lista, então quando
-// você marca "tomado" em uma, a outra já aparece atualizada.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
-
 import { api } from '../services/api';
 
 const MedicamentosContext = createContext(null);
 
-// Este provider só existe enquanto alguém está logado (fica dentro do AppLogado, no App.js):
-// ao sair, ele some junto com a lista, então não precisa limpar nada.
+// Este provider só existe enquanto alguém está logado 
 export function MedicamentosProvider({ children }) {
   const [medicamentos, setMedicamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -35,8 +31,7 @@ export function MedicamentosProvider({ children }) {
     setCarregando(false);
   }, []);
 
-  // Carrega ao entrar e de novo sempre que o app volta para a tela:
-  // o celular deixa o app aberto de um dia para o outro, e a lista de ontem não pode aparecer hoje.
+  // Carrega ao entrar e de novo sempre que o app volta para a tela.
   useEffect(() => {
     recarregar();
     const assinatura = AppState.addEventListener('change', (estado) => {
@@ -45,8 +40,7 @@ export function MedicamentosProvider({ children }) {
     return () => assinatura.remove();
   }, [recarregar]);
 
-  // Marca a dose como tomada ou pulada: a tela muda na hora e o servidor é avisado em seguida.
-  // Se o servidor recusar, desfaz e avisa a pessoa.
+  // Marca a dose como tomada ou pulad
   const registrar = useCallback(async (id, pulado) => {
     const trocar = (estado) =>
       setMedicamentos((atual) => atual.map((m) => (m.id === id ? { ...m, ...estado } : m)));
@@ -64,7 +58,6 @@ export function MedicamentosProvider({ children }) {
   const pular = useCallback((id) => registrar(id, true), [registrar]);
 
   // Exclui o remédio inteiro (todos os horários). Some da tela na hora; se o servidor recusar, volta.
-  // Devolve true se deu certo (a tela então oferece o "Desfazer").
   const excluir = useCallback(async (medicamentoId) => {
     setMedicamentos((atual) => atual.filter((m) => m.medicamentoId !== medicamentoId));
     const resposta = await api.excluirMedicamento(medicamentoId);
@@ -93,7 +86,6 @@ export function MedicamentosProvider({ children }) {
 }
 
 // Igual ao useMedicamentos, mas devolve null fora do provider, em vez de dar erro.
-// Usado pela tela de cadastro de remédio, que também abre no app do FAMILIAR (que não tem essa lista).
 export function useMedicamentosOpcional() {
   return useContext(MedicamentosContext);
 }

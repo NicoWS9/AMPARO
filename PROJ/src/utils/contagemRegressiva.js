@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 
 // Contagem regressiva de segundos (ex.: "Enviar outro código em 45s").
-// Uso: const [segundos, setSegundos] = useContagemRegressiva();
-//      setSegundos(60) começa a contar; quando chega a 0, para sozinha.
 export function useContagemRegressiva(inicial = 0) {
   const [segundos, setSegundos] = useState(inicial);
 

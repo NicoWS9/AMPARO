@@ -1,15 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  ScrollView,
-  StatusBar,
-  Platform,
-  Alert,
-} from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, KeyboardAvoidingView, ScrollView, StatusBar, Platform, Alert,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -23,11 +13,7 @@ import { cores, estilosComuns } from '../../styles/tema';
 import { estilosCadastro } from '../../styles/entrada/cadastroStyles';
 import { estilosEntrada } from '../../styles/entrada/entradaStyles';
 
-// "Esqueci minha senha", em 2 etapas na mesma tela:
-//   'telefone' - a pessoa digita o telefone e recebe um SMS com o código
-//   'nova'     - digita o código e a senha nova; dando certo, já entra no app
-// Props (vêm do fluxoEntrada):
-//   onVoltar - volta para o login
+// "Esqueci minha senha"
 export default function EsqueciSenha({ onVoltar }) {
   const { entrar } = useAuth();
   const [etapa, setEtapa] = useState('telefone');

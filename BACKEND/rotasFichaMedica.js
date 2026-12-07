@@ -1,27 +1,10 @@
 // Rotas da ficha médica (só o idoso).
-// GET /ficha-medica  -> devolve a ficha de quem está logado
-// PUT /ficha-medica  -> cria ou atualiza a ficha de quem está logado
 import { Router } from 'express';
 import { pool } from './db.js';
 
 const TIPOS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-// Cria a tabela se ainda não existir (assim funciona nos dois notebooks)
-pool
-  .execute(
-    `CREATE TABLE IF NOT EXISTS ficha_medica (
-      usuario_id INT NOT NULL PRIMARY KEY,
-      alergias TEXT NULL,
-      tipo_sanguineo VARCHAR(3) NULL,
-      condicoes TEXT NULL,
-      plano VARCHAR(120) NULL,
-      atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      CONSTRAINT ficha_medica_ibfk_1 FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`
-  )
-  .catch((erro) => console.error('Não foi possível criar a tabela ficha_medica:', erro.code ?? erro.message));
-
-// Recebe do server.js os "porteiros" que já existem lá (o mesmo login de todas as rotas)
+// Recebe do server.js os "porteiros" que já existem lá
 export default function rotasFichaMedica(autenticar, somenteUsuario) {
   const rotas = Router();
   rotas.use('/ficha-medica', autenticar, somenteUsuario);

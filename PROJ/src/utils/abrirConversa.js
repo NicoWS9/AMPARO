@@ -19,8 +19,6 @@ export const ligar = (telefone) =>
   abrirPrimeiro([`tel:${telefone}`], 'Este aparelho não consegue fazer ligações.');
 
 // WhatsApp primeiro (o que a maioria usa); sem WhatsApp, o SMS do celular.
-// Com `texto`, a mensagem já abre escrita: a pessoa só toca em enviar
-// (nenhum app consegue enviar pelo WhatsApp sozinho).
 export function abrirConversa(telefone, texto = '') {
   const t = encodeURIComponent(texto);
   const separador = Platform.OS === 'ios' ? '&' : '?'; // o SMS do iPhone e o do Android escrevem diferente

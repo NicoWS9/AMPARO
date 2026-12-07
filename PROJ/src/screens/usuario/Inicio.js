@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { useAlturaBarra } from '../../components/BarraInferior';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMedicamentos } from '../../contexts/medicamentosContext';
@@ -14,10 +13,7 @@ import { cores } from '../../styles/tema';
 import { estilosInicio } from '../../styles/usuario/inicioStyles';
 
 const DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
-const MESES = [
-  'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
-  'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',
-];
+const MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO','JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',];
 
 function saudacaoDoDia(h) {
   if (h < 12) return 'Bom dia';
@@ -74,8 +70,7 @@ function CardMeio({ icone, cor, corFundo, titulo, subtitulo, onPress }) {
 export default function Inicio({ navigation }) {
   const alturaBarra = useAlturaBarra();
 
-  // Card "Exercícios": mesma lista da tela Exercícios + o que já foi feito hoje (guardado no celular).
-  // Recarrega sempre que o Início aparece, então volta atualizado depois de fazer um exercício.
+  // Card "Exercícios": mesma lista da tela Exercícios + o que já foi feito hoje
   const [exercicios, setExercicios] = useState(null); // null = carregando, false = erro
   const [exerciciosFeitos, setExerciciosFeitos] = useState([]);
   useFocusEffect(
@@ -102,8 +97,7 @@ export default function Inicio({ navigation }) {
   const semMedicamentos = !carregando && !erro && total === 0;
   const concluido = total > 0 && !dose;
 
-  // Depois de marcar, o cartão já mostra a PRÓXIMA dose. Um toque duplo (comum)
-  // marcaria essa também: por isso ignora toques até 1,5 s depois do anterior.
+  // Depois de marcar, o cartão já mostra a PRÓXIMA dose.
   const ultimoToque = useRef(0);
   const tomarDose = () => {
     if (Date.now() - ultimoToque.current < 1500) return;

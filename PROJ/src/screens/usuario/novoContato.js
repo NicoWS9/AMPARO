@@ -3,7 +3,6 @@ import { View, Text, Pressable, ScrollView, KeyboardAvoidingView, Platform, Aler
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Contact, requestPermissionsAsync } from 'expo-contacts';
-
 import CampoTexto from '../../components/campoTexto';
 import { useFormularioCadastro } from '../../components/formularioCadastro';
 import { useAlturaBarra } from '../../components/BarraInferior';
@@ -16,8 +15,7 @@ import { formatarTelefone, validarContato, montarContato } from '../../utils/for
 // Os nomes dos campos são iguais aos do servidor: um erro vindo dele aparece embaixo do campo certo
 const VAZIO = { nome: '', telefone: '', relacao: '', emergencia: false };
 
-// Grava também na agenda de contatos do celular. Devolve true se conseguiu.
-// Só nome e telefone: a relação (filha, médica...) fica no Amparo.
+// Grava também na agenda de contatos do celular. 
 async function salvarNoCelular({ nome, telefone }) {
   try {
     const { status } = await requestPermissionsAsync();

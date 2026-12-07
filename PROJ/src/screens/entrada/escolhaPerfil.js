@@ -8,10 +8,6 @@ import { cores, estilosComuns } from '../../styles/tema';
 import { estilosEscolhaPerfil } from '../../styles/entrada/escolhaPerfilStyles';
 
 // Tela "Como você vai usar o Amparo?".
-// Use por props:  <EscolhaPerfil onVoltar={...} onEscolher={(perfil) => ...} />
-// `perfil` chega como 'usuario' ou 'familia'.
-// Dentro de um navigator, sem as props: volta com goBack() e vai para a rota 'Login'
-// enviando { perfil } nos parâmetros.
 export default function EscolhaPerfil({ navigation, onVoltar, onEscolher }) {
   const voltar = onVoltar ?? (() => navigation?.goBack());
   const escolher = (perfil) =>

@@ -1,6 +1,5 @@
 import { ActivityIndicator } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import FluxoEntrada from './src/screens/entrada/fluxoEntrada';
 import AppUsuario from './src/navegacao/AppUsuario';
@@ -8,9 +7,6 @@ import AppFamilia from './src/navegacao/AppFamilia';
 import Splash from './src/components/splash';
 
 // Este arquivo só decide QUAL "lado" do app mostrar.
-// As telas de cada lado ficam em src/navegacao:
-//   AppUsuario - o idoso (Início, Agenda, Remédios, Emergência...)
-//   AppFamilia - o familiar (Painel...)
 
 const ESTILO_CARREGANDO = { flex: 1 };
 

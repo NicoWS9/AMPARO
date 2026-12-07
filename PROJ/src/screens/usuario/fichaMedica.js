@@ -1,14 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from 'react-native';
+import {  View,  Text,  TextInput,  Pressable,  ScrollView,  KeyboardAvoidingView,  Platform,  Alert,} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -40,10 +31,6 @@ export default function FichaMedica({ navigation }) {
 
   // Cada pessoa tem a sua ficha, guardada de forma protegida no celular (SecureStore)
   const chave = `ficha_medica_${usuario?.id ?? 'sem_id'}`;
-
-  // Carrega a ficha sempre que a tela abre:
-  // 1) mostra na hora a cópia guardada no celular
-  // 2) depois busca no servidor (banco de dados) e atualiza a tela
   useFocusEffect(
     useCallback(() => {
       let ativo = true;

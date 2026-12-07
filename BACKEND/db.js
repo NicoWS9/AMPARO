@@ -1,5 +1,4 @@
-// Conexão com o MySQL (o "new PDO(...)" do JavaScript).
-// O "pool" mantém algumas conexões abertas e reaproveita: você não precisa abrir/fechar.
+// Conexão com o MySQL
 import 'dotenv/config';
 import mysql from 'mysql2/promise';
 

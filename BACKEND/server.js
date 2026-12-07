@@ -1,6 +1,5 @@
 // Servidor do Amparo: CADASTRO, LOGIN (com token JWT), MEDICAMENTOS, AGENDA, EXERCÍCIOS, CONTATOS,
 // EMERGÊNCIAS, LEMBRETES, HISTÓRICO e o PAINEL DO FAMILIAR.
-// Como rodar:  npm install  e depois  npm start
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
@@ -9,18 +8,9 @@ import rotasFichaMedica from './rotasFichaMedica.js';
 import { pool } from './db.js'; // o db.js também carrega o .env
 import { enviarSms } from './sms.js';
 import { caixaDeCodigos, MINUTOS_VALIDADE_CODIGO } from './codigos.js';
-import {
-  validarCadastro,
-  validarLogin,
-  validarMedicamento,
-  validarCompromisso,
-  dataDaAgendaValida,
-  validarContato,
-  validarNovaSenha,
-} from './validacoes.js';
+import { validarCadastro, validarLogin, validarMedicamento, validarCompromisso, dataDaAgendaValida, validarContato, validarNovaSenha,} from './validacoes.js';
 
-// Segredo que "assina" os tokens. Fica no .env, nunca no código.
-// Quem não conhece o segredo não consegue criar nem alterar um token.
+// Segredo que "assina" os tokens, quem não conhece o segredo não consegue criar nem alterar um token.
 const SEGREDO = process.env.JWT_SEGREDO;
 if (!SEGREDO) {
   console.error('Falta o JWT_SEGREDO no arquivo .env do BACKEND.');
@@ -32,16 +22,13 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// ---------- Token (JWT) ----------
 
-// Cria o token de quem acabou de entrar. Dentro dele vão só o id e o perfil
-// (nunca a senha: o conteúdo de um JWT pode ser lido por qualquer um, só não pode ser alterado).
+// Cria o token de quem acabou de entrar. 
 function gerarToken(usuario) {
   return jwt.sign({ id: usuario.id, perfil: usuario.perfil }, SEGREDO, { expiresIn: VALIDADE_TOKEN });
 }
 
 // "Porteiro" das rotas protegidas: só deixa passar quem mandar um token válido
-// no cabeçalho  Authorization: Bearer <token>.  Se passar, req.usuario = { id, perfil }.
 function autenticar(req, res, next) {
   const [tipo, token] = (req.headers.authorization ?? '').split(' ');
   if (tipo !== 'Bearer' || !token) {
@@ -55,7 +42,7 @@ function autenticar(req, res, next) {
   }
 }
 
-// Só os dados que podem voltar para o app (sem senha_hash)
+// Só os dados que podem voltar para o app 
 const dadosPublicos = (u) => ({
   id: u.id,
   nome: u.nome,
@@ -64,9 +51,7 @@ const dadosPublicos = (u) => ({
   perfil: u.perfil,
 });
 
-// ---------- Cadastro ----------
-
-// Grava uma pessoa na tabela usuarios e devolve o id novo.
+//Cadastro 
 async function inserirUsuario(conexao, dados, senhaHash) {
   const [resultado] = await conexao.execute(
     `INSERT INTO usuarios (nome, telefone, email, senha_hash, perfil, data_nascimento)
@@ -82,15 +67,7 @@ const MENSAGENS_DUPLICADO = {
   email: 'Esse e-mail já está cadastrado.',
 };
 
-// ---------- Código de confirmação do familiar (SMS) ----------
-// Para virar familiar de alguém, a pessoa acompanhada precisa concordar:
-//   1º passo: o familiar preenche o cadastro e o app chama POST /cadastro/codigo.
-//             O servidor manda um SMS com um código de 6 números para o celular do IDOSO.
-//   2º passo: o idoso passa o código para o familiar, que digita no app.
-//             O app chama POST /cadastro com o código, e só então a conta é criada.
-// Assim um estranho que só sabe o telefone do idoso não consegue se ligar a ele.
-// (As regras do código, como validade e tentativas, ficam em codigos.js)
-
+//Código de confirmação do familiar (SMS)
 const codigosVinculo = caixaDeCodigos({
   tabela: 'codigos_vinculo',
   colunas: ['telefone_acompanhado', 'telefone_familiar'],
@@ -99,7 +76,7 @@ const codigosVinculo = caixaDeCodigos({
 
 const primeiroNome = (nome) => String(nome ?? '').trim().split(/\s+/)[0];
 
-// Acha a pessoa acompanhada (tem que ser do perfil 'usuario'). Devolve o id ou null.
+// Acha a pessoa acompanhada (tem que ser do perfil 'usuario').
 async function acharAcompanhado(conexao, telefone) {
   const [achados] = await conexao.execute(
     "SELECT id FROM usuarios WHERE telefone = ? AND perfil = 'usuario'",
@@ -114,10 +91,6 @@ const NINGUEM_COM_ESSE_TELEFONE = {
 };
 
 // Gera o código, manda o SMS e responde para o app. Usado pelo familiar e pelo "esqueci a senha".
-//   caixa   - codigosVinculo ou codigosSenha
-//   valores - os telefones que identificam o pedido
-//   para    - telefone que recebe o SMS
-//   texto   - (codigo) => mensagem do SMS
 async function enviarCodigo(res, { caixa, valores, para, texto }) {
   const falta = await caixa.segundosParaEsperar(valores);
   if (falta > 0) {
@@ -133,8 +106,6 @@ async function enviarCodigo(res, { caixa, valores, para, texto }) {
 }
 
 // POST /cadastro/codigo
-// O app manda os MESMOS dados do cadastro do familiar (sem o código).
-// Responde: { segundosParaReenviar } quando o SMS foi enviado.
 app.post('/cadastro/codigo', async (req, res) => {
   const { campos, dados } = validarCadastro(req.body);
   if (dados.perfil !== 'familia') campos.perfil = 'Só o cadastro de familiar usa código.';
@@ -147,8 +118,7 @@ app.post('/cadastro/codigo', async (req, res) => {
       return res.status(404).json(NINGUEM_COM_ESSE_TELEFONE);
     }
 
-    // Já avisa agora se o telefone/e-mail do familiar já existe,
-    // para ele não incomodar o idoso com um SMS à toa.
+    // Já avisa agora se o telefone/e-mail do familiar já existe
     const [repetidos] = await pool.execute(
       'SELECT telefone, email FROM usuarios WHERE telefone = ? OR (email IS NOT NULL AND email = ?)',
       [dados.telefone, dados.email]
@@ -157,8 +127,6 @@ app.post('/cadastro/codigo', async (req, res) => {
       const chave = repetidos.some((u) => u.telefone === dados.telefone) ? 'telefone' : 'email';
       return res.status(409).json({ erro: MENSAGENS_DUPLICADO[chave], campos: { [chave]: MENSAGENS_DUPLICADO[chave] } });
     }
-
-    // Sem acentos de propósito: SMS com acento usa outra codificação e cabe menos texto (custa mais).
     await enviarCodigo(res, {
       caixa: codigosVinculo,
       valores: [dados.telefoneAcompanhado, dados.telefone],
@@ -174,11 +142,6 @@ app.post('/cadastro/codigo', async (req, res) => {
 });
 
 // POST /cadastro
-// O app manda, em JSON:
-//   usuário:  { perfil: 'usuario', nome, telefone, email, senha, dataNascimento: 'AAAA-MM-DD' }
-//   familiar: { perfil: 'familia', nome, telefone, email, senha,
-//               parentesco, telefoneAcompanhado, recebeAlertas,
-//               codigo }  <- o código que chegou por SMS no celular da pessoa acompanhada
 app.post('/cadastro', async (req, res) => {
   // 1) Conferir os dados (o servidor nunca confia só no app)
   const { campos, dados } = validarCadastro(req.body);
@@ -189,7 +152,6 @@ app.post('/cadastro', async (req, res) => {
   let conexao;
   try {
     // Familiar: só continua se o código do SMS estiver certo.
-    // (Fica fora da transação: se ficasse dentro, o "rollback" desfaria a contagem de tentativas.)
     if (dados.perfil === 'familia') {
       const problema = await codigosVinculo.conferir(
         [dados.telefoneAcompanhado, dados.telefone],
@@ -207,7 +169,7 @@ app.post('/cadastro', async (req, res) => {
     conexao = await pool.getConnection();
     await conexao.beginTransaction();
 
-    // Familiar: primeiro acha a pessoa que ele vai acompanhar (tem que ser do perfil 'usuario')
+    // Familiar: primeiro acha a pessoa que ele vai acompanhar 
     let idPessoaAcompanhada = null;
     if (dados.perfil === 'familia') {
       idPessoaAcompanhada = await acharAcompanhado(conexao, dados.telefoneAcompanhado);
@@ -216,8 +178,7 @@ app.post('/cadastro', async (req, res) => {
         return res.status(404).json(NINGUEM_COM_ESSE_TELEFONE);
       }
     }
-
-    // Grava a pessoa (usuário ou familiar) na tabela usuarios
+    // Grava a pessoa na tabela usuarios
     const novoId = await inserirUsuario(conexao, dados, senhaHash);
 
     // Familiar: grava também a ligação com a pessoa acompanhada
@@ -252,9 +213,8 @@ app.post('/cadastro', async (req, res) => {
   }
 });
 
-// ---------- Login ----------
+// Login 
 
-// POST /login
 // O app manda: { login: telefone ou e-mail, senha }
 // Responde:    { token, usuario: { id, nome, telefone, email, perfil } }
 app.post('/login', async (req, res) => {
@@ -264,7 +224,7 @@ app.post('/login', async (req, res) => {
   }
 
   try {
-    // Procura pelo telefone OU pelo e-mail (o mesmo valor nos dois "?")
+    // Procura pelo telefone OU pelo e-mail 
     const [achados] = await pool.execute(
       'SELECT id, nome, telefone, email, perfil, senha_hash FROM usuarios WHERE telefone = ? OR email = ?',
       [dados.login, dados.login]
@@ -273,9 +233,6 @@ app.post('/login', async (req, res) => {
 
     // bcrypt.compare gera o hash da senha digitada e compara com o hash guardado
     const senhaCerta = usuario ? await bcrypt.compare(dados.senha, usuario.senha_hash) : false;
-
-    // A mesma mensagem para "não existe" e "senha errada": assim ninguém descobre
-    // quais telefones estão cadastrados tentando entrar.
     if (!senhaCerta) {
       return res.status(401).json({ erro: 'Telefone/e-mail ou senha incorretos.' });
     }
@@ -287,13 +244,7 @@ app.post('/login', async (req, res) => {
   }
 });
 
-// ---------- Esqueci minha senha ----------
-// 1º passo: POST /senha/codigo  { telefone }
-//           O servidor manda um SMS com um código para o telefone CADASTRADO da pessoa.
-// 2º passo: POST /senha/nova    { telefone, codigo, senha }
-//           Com o código certo, troca a senha. O app já entra direto com a senha nova.
-// Só quem está com o celular na mão recebe o código, então só o dono da conta troca a senha.
-
+// Esqueci minha senha 
 const codigosSenha = caixaDeCodigos({
   tabela: 'codigos_senha',
   colunas: ['telefone'],
@@ -308,8 +259,7 @@ app.post('/senha/codigo', async (req, res) => {
 
   try {
     const [achados] = await pool.execute('SELECT id FROM usuarios WHERE telefone = ?', [dados.telefone]);
-    // Aqui dizemos se o telefone não existe (o cadastro já conta isso de qualquer jeito,
-    // então esconder não protegeria nada, e ajuda quem digitou o número errado).
+    // Aqui dizemos se o telefone não existe
     if (achados.length === 0) {
       const mensagem = 'Não achamos uma conta com esse telefone.';
       return res.status(404).json({ erro: mensagem, campos: { telefone: mensagem } });
@@ -351,8 +301,6 @@ app.post('/senha/nova', async (req, res) => {
     res.status(500).json({ erro: 'Não foi possível trocar a senha. Tente de novo.' });
   }
 });
-
-// GET /me  (rota protegida: precisa do token)
 // O app chama ao abrir, para conferir se o token salvo ainda vale e pegar os dados atualizados.
 app.get('/me', autenticar, async (req, res) => {
   try {
@@ -370,11 +318,7 @@ app.get('/me', autenticar, async (req, res) => {
   }
 });
 
-// ---------- De quem são os remédios ----------
-// As rotas de cadastro e edição de remédio servem para os DOIS perfis:
-//   idoso    ('usuario') -> mexe nos próprios remédios
-//   familiar ('familia') -> mexe nos remédios da pessoa que ele acompanha (vinculos_familia)
-// Devolve { id, nome } do dono, ou null se o familiar ainda não acompanha ninguém.
+//  De quem são os remédios 
 async function donoDosRemedios(req) {
   if (req.usuario.perfil !== 'familia') {
     const [eu] = await pool.execute('SELECT id, nome FROM usuarios WHERE id = ?', [req.usuario.id]);
@@ -388,18 +332,11 @@ async function donoDosRemedios(req) {
   return vinculos[0] ?? null;
 }
 const SEM_DONO = { erro: 'Você ainda não acompanha ninguém.' };
-
-// "08:00,16:00" (GROUP_CONCAT) -> ['08:00', '16:00'];  "1,3" -> [1, 3];  null -> null
 const listaDeHorarios = (texto) => (texto ? texto.split(',') : []);
 const listaDeDias = (texto) => (texto === null ? null : texto.split(',').map(Number));
 
-// ---------- Medicamentos ----------
-
-// GET /medicamentos  (rota protegida)
+//  Medicamentos
 // Devolve as doses de HOJE de quem está logado, em ordem de horário:
-//   { medicamentos: [{ id, medicamentoId, hora: '09:00', nome, dose, tomado, pulado }] }
-// `id` é o do HORÁRIO (um remédio com 2 horários vira 2 linhas, cada uma com seu botão).
-// Sem remédios cadastrados, devolve lista vazia (nunca erro).
 app.get('/medicamentos', autenticar, async (req, res) => {
   try {
     const [linhas] = await pool.execute(
@@ -433,8 +370,6 @@ app.get('/medicamentos', autenticar, async (req, res) => {
   }
 });
 
-// POST /medicamentos  (rota protegida, idoso ou familiar)
-// Cadastra um remédio do dono (veja donoDosRemedios): o idoso, ou a pessoa que o familiar acompanha. Corpo: veja validarMedicamento (validacoes.js).
 // Grava o remédio e os horários numa transação: ou grava tudo, ou nada.
 app.post('/medicamentos', autenticar, async (req, res) => {
   const { campos, dados } = validarMedicamento(req.body);
@@ -474,10 +409,7 @@ app.post('/medicamentos', autenticar, async (req, res) => {
   }
 });
 
-// GET /medicamentos/lista  (idoso ou familiar)
-// TODOS os remédios cadastrados (não só os de hoje), um por remédio, para a tela de gerenciar:
-//   { dono: { nome }, medicamentos: [{ id, nome, dose, horarios: ['08:00'], dias: null|[1,3], dataFim }] }
-// Remédio com tratamento já acabado não aparece.
+// TODOS os remédios cadastrados (não só os de hoje)
 app.get('/medicamentos/lista', autenticar, async (req, res) => {
   try {
     const dono = await donoDosRemedios(req);
@@ -509,8 +441,7 @@ app.get('/medicamentos/lista', autenticar, async (req, res) => {
   }
 });
 
-// GET /medicamentos/:id  (idoso ou familiar) - os dados de um remédio, para abrir a edição
-//   { medicamento: { id, nome, dose, horarios, dias, dataFim } }
+// os dados de um remédio, para abrir a edição
 app.get('/medicamentos/:id', autenticar, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ erro: 'Remédio inválido.' });
@@ -538,9 +469,7 @@ app.get('/medicamentos/:id', autenticar, async (req, res) => {
   }
 });
 
-// PUT /medicamentos/:id  (idoso ou familiar) - salva a edição. Mesmo corpo do cadastro.
-// Os horários que continuam iguais são MANTIDOS (assim o "tomado" de hoje não se perde);
-// só os que saíram são apagados e os novos são criados.
+//salva a edição. Mesmo corpo do cadastro.
 app.put('/medicamentos/:id', autenticar, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ erro: 'Remédio inválido.' });
@@ -599,10 +528,6 @@ app.put('/medicamentos/:id', autenticar, async (req, res) => {
 });
 
 // Excluir e desfazer: o remédio não é apagado, só fica "desligado" (ativo = 0).
-// Assim o "Desfazer" do app consegue trazer ele de volta, com os horários e o histórico de doses.
-//   DELETE /medicamentos/:id            -> some das listas e para de lembrar
-//   POST   /medicamentos/:id/restaurar  -> volta como estava
-// Só mexe em remédio de quem está logado.
 const ligarOuDesligar = (ativo, mensagemErro) => async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -625,8 +550,6 @@ const ligarOuDesligar = (ativo, mensagemErro) => async (req, res) => {
 app.delete('/medicamentos/:id', autenticar, ligarOuDesligar(0, 'Não foi possível excluir o remédio.'));
 app.post('/medicamentos/:id/restaurar', autenticar, ligarOuDesligar(1, 'Não foi possível desfazer.'));
 
-// POST /medicamentos/doses/:horarioId/tomar   -> "Tomei"
-// POST /medicamentos/doses/:horarioId/pular   -> "Pular esta dose"
 // Registra a dose de hoje. Pode apertar duas vezes: vale a última escolha.
 const registrarDose = (status, mensagemErro) => async (req, res) => {
   const horarioId = Number(req.params.horarioId);
@@ -662,14 +585,9 @@ const registrarDose = (status, mensagemErro) => async (req, res) => {
 app.post('/medicamentos/doses/:horarioId/tomar', autenticar, registrarDose('tomado', 'Não foi possível marcar como tomado.'));
 app.post('/medicamentos/doses/:horarioId/pular', autenticar, registrarDose('pulado', 'Não foi possível pular a dose.'));
 
-// ---------- Agenda ----------
+// Agenda 
 
-// GET /agenda?de=AAAA-MM-DD  (rota protegida)
 // Tudo o que a tela Agenda precisa para os 7 dias a partir de `de` (o "hoje" do celular):
-//   medicamentos: [{ horarioId, hora, nome, dose, dias: null (todos os dias) ou [0..6],
-//                    inicio: 'AAAA-MM-DD' (dia do cadastro), fim: 'AAAA-MM-DD' ou null (uso contínuo) }]
-//                 -> o app espalha pelos dias
-//   compromissos: [{ id, titulo, local, data: 'AAAA-MM-DD', hora }]            -> só os desses 7 dias
 app.get('/agenda', autenticar, async (req, res) => {
   const de = req.query.de;
   if (!dataDaAgendaValida(de)) {
@@ -707,8 +625,6 @@ app.get('/agenda', autenticar, async (req, res) => {
   }
 });
 
-// POST /compromissos  (rota protegida)
-// Corpo: veja validarCompromisso (validacoes.js). Responde { id }.
 app.post('/compromissos', autenticar, async (req, res) => {
   const { campos, dados } = validarCompromisso(req.body);
   if (Object.keys(campos).length > 0) {
@@ -727,11 +643,8 @@ app.post('/compromissos', autenticar, async (req, res) => {
   }
 });
 
-// ---------- Exercícios (vídeos do YouTube) ----------
-// A tabela `exercicios` guarda a lista que a equipe escolheu (nome, nível, ícone) e o vídeo de cada um.
-// Os metadados (duração, canal, miniatura) vêm da YouTube Data API e ficam salvos no banco:
-// assim a API só é chamada de vez em quando, e se ela falhar o app mostra o que já está salvo.
-// A chave fica no .env (YOUTUBE_API_KEY) e NUNCA vai para o app.
+//  Exercícios (vídeos do YouTube)
+// A tabela `exercicios` guarda a lista que a equipe escolheu e o vídeo de cada um.
 
 const YOUTUBE_CHAVE = process.env.YOUTUBE_API_KEY;
 if (!YOUTUBE_CHAVE) console.warn('Sem YOUTUBE_API_KEY no .env: os exercícios usam só o que já está no banco.');
@@ -744,14 +657,13 @@ async function youtube(recurso, parametros) {
   return resposta.json();
 }
 
-// Duração no formato do YouTube -> segundos.  'PT4M13S' -> 253,  'PT1H2M' -> 3720
+// Duração no formato do YouTube 
 function segundosDaDuracao(iso) {
   const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? '');
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : null;
 }
 
 // Completa o que falta no banco com dados do YouTube.
-// shortcut: se dois pedidos chegarem juntos, os dois chamam a API; ok para um servidor só (TCC).
 async function atualizarExercicios() {
   if (!YOUTUBE_CHAVE) return;
   const [linhas] = await pool.query(
@@ -759,7 +671,6 @@ async function atualizarExercicios() {
   );
 
   // 1) Exercício sem vídeo escolhido: procura um pela `busca` (só uma vez; depois fica salvo).
-  //    A equipe pode trocar o youtube_id no phpMyAdmin por um vídeo que conferiu.
   for (const linha of linhas.filter((l) => !l.youtube_id && l.busca)) {
     const achados = await youtube('search', {
       part: 'id',
@@ -803,9 +714,6 @@ async function atualizarExercicios() {
     );
   }
 }
-
-// GET /exercicios  (rota protegida)
-// { exercicios: [{ id, titulo, nivel, icone, youtubeId, duracaoSegundos, canal, tituloVideo, miniatura }] }
 app.get('/exercicios', autenticar, async (req, res) => {
   try {
     await atualizarExercicios();
@@ -829,10 +737,8 @@ app.get('/exercicios', autenticar, async (req, res) => {
   }
 });
 
-// ---------- Contatos de apoio ----------
-
-// GET /contatos  (rota protegida) -> { contatos: [{ id, nome, telefone, relacao, emergencia }] }, em ordem de cadastro
-// `emergencia`: é quem recebe o aviso do botão "Só avisar minha família" (no máximo um por pessoa)
+// Contatos de apoio
+// `emergencia`: é quem recebe o aviso do botão "Só avisar minha família"
 app.get('/contatos', autenticar, async (req, res) => {
   try {
     const [contatos] = await pool.execute(
@@ -846,7 +752,6 @@ app.get('/contatos', autenticar, async (req, res) => {
   }
 });
 
-// POST /contatos  (rota protegida). Corpo: veja validarContato (validacoes.js). Responde { id }.
 app.post('/contatos', autenticar, async (req, res) => {
   const { campos, dados } = validarContato(req.body);
   if (Object.keys(campos).length > 0) {
@@ -875,33 +780,15 @@ app.post('/contatos', autenticar, async (req, res) => {
   }
 });
 
-// ---------- Perfis ----------
-// Algumas rotas são só de um perfil. O perfil vem dentro do token (gerarToken),
-// então não precisa ir ao banco para conferir. Use DEPOIS do `autenticar`.
+// Perfis 
+// Algumas rotas são só de um perfil. O perfil vem dentro do token (gerarToken)
 const somentePerfil = (perfil, mensagem) => (req, res, next) =>
   req.usuario.perfil === perfil ? next() : res.status(403).json({ erro: mensagem });
 const somenteUsuario = somentePerfil('usuario', 'Só a pessoa acompanhada pode fazer isso.');
 const somenteFamilia = somentePerfil('familia', 'Só familiares podem ver esta tela.');
 
-// ---------- Emergências ----------
+//Emergências 
 // Cada vez que o idoso pede ajuda na tela de Emergência, gravamos uma linha aqui:
-//   tipo 'samu'    - tocou em "Pedir ajuda" (abre a ligação para o SAMU)
-//   tipo 'familia' - tocou em "Só avisar minha família" (abre o WhatsApp)
-// ligacao_confirmada_em: quando ele tocou em "Liguei para o SAMU" na tela seguinte.
-// O painel do familiar lê esta tabela para mostrar os pedidos de ajuda do dia.
-await pool.execute(`
-  CREATE TABLE IF NOT EXISTS emergencias (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT NOT NULL,
-    tipo ENUM('samu', 'familia') NOT NULL,
-    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ligacao_confirmada_em DATETIME NULL,
-    KEY usuario_dia (usuario_id, criado_em),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-`).catch((erro) => console.error('Não foi possível criar a tabela emergencias:', erro.code ?? erro.message));
-
-// POST /emergencias  { tipo: 'samu' | 'familia' }  (só o idoso)
 app.post('/emergencias', autenticar, somenteUsuario, async (req, res) => {
   const tipo = req.body?.tipo;
   if (tipo !== 'samu' && tipo !== 'familia') {
@@ -919,10 +806,7 @@ app.post('/emergencias', autenticar, somenteUsuario, async (req, res) => {
   }
 });
 
-// POST /emergencias/ligou  (só o idoso)
 // "Liguei para o SAMU": confirma o pedido de SAMU mais recente das últimas 2 horas.
-// (Pega o mais recente em vez de receber o id, porque o app abre o telefone logo depois de
-//  pedir ajuda e nem sempre dá tempo de receber a resposta com o id.)
 app.post('/emergencias/ligou', autenticar, somenteUsuario, async (req, res) => {
   try {
     const [resultado] = await pool.execute(
@@ -939,23 +823,11 @@ app.post('/emergencias/ligou', autenticar, somenteUsuario, async (req, res) => {
   }
 });
 
-// ---------- Humor do dia ----------
+// Humor do dia
 // Resposta do idoso em "Como você está hoje?". Uma por dia: responder de novo troca a anterior.
 const HUMORES = ['muito_bem', 'bem', 'mais_ou_menos', 'nao_estou_bem', 'preciso_ajuda'];
-await pool.execute(`
-  CREATE TABLE IF NOT EXISTS humores (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT NOT NULL,
-    data DATE NOT NULL,
-    valor VARCHAR(20) NOT NULL,
-    respondido_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY um_por_dia (usuario_id, data),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-`).catch((erro) => console.error('Não foi possível criar a tabela humores:', erro.code ?? erro.message));
 
 // POST /humor  { valor: 'bem' }  (só o idoso)
-// Responde { familiares }: quantos familiares acompanham essa pessoa (0 = ninguém vai ver)
 app.post('/humor', autenticar, somenteUsuario, async (req, res) => {
   const valor = req.body?.valor;
   if (!HUMORES.includes(valor)) return res.status(400).json({ erro: 'Resposta inválida.' });
@@ -976,22 +848,15 @@ app.post('/humor', autenticar, somenteUsuario, async (req, res) => {
   }
 });
 
-// ---------- Painel do familiar ----------
+// Painel do familiar
 
 // Depois de quantos minutos do horário uma dose não tomada conta como "atrasada"
 const MINUTOS_TOLERANCIA_DOSE = 30;
 
-// GET /familia/painel  (só familiar)
-// Devolve a pessoa que o familiar acompanha (tabela vinculos_familia), os remédios dela
-// de HOJE e os pedidos de ajuda de hoje:
-//   { acompanhado: { nome, telefone },
-//     doses: [{ id, hora, nome, dose, situacao: 'tomado'|'pulado'|'atrasado'|'pendente', tomadoAs }],
-//     emergencias: [{ id, tipo, hora, ligacaoConfirmadaAs }],
-//     humor: { valor, hora } ou null (ainda não respondeu hoje),
-//     atualizadoAs: 'HH:MM' }
+// Devolve a pessoa que o familiar acompanha
 app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
   try {
-    // 1) Quem esse familiar acompanha (se tiver mais de uma pessoa, a primeira vinculada)
+    // Quem esse familiar acompanha
     const [vinculos] = await pool.execute(
       `SELECT u.id, u.nome, u.telefone
          FROM vinculos_familia v
@@ -1006,8 +871,7 @@ app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
       return res.status(404).json({ erro: 'Você ainda não acompanha ninguém.' });
     }
 
-    // 2) Remédios de hoje dele: a mesma regra do GET /medicamentos, só que para o acompanhado.
-    //    A situação é calculada aqui com o relógio do banco (igual para todo mundo).
+    // Remédios de hoje dele
     const [doses] = await pool.execute(
       `SELECT h.id                              AS id,
               TIME_FORMAT(h.horario, '%H:%i')   AS hora,
@@ -1042,7 +906,6 @@ app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
       "SELECT valor, DATE_FORMAT(respondido_em, '%H:%i') AS hora FROM humores WHERE usuario_id = ? AND data = CURDATE()",
       [acompanhado.id]
     );
-
     const [[{ agora }]] = await pool.query("SELECT DATE_FORMAT(NOW(), '%H:%i') AS agora");
 
     res.json({
@@ -1069,27 +932,8 @@ app.get('/familia/painel', autenticar, somenteFamilia, async (req, res) => {
   }
 });
 
-// ---------- Lembretes ("cutucar") ----------
-// O familiar toca em "Enviar lembrete" no painel: gravamos aqui.
-// O app do idoso pergunta a cada 30 s se tem lembrete novo (GET /lembretes) e,
-// se tiver, mostra uma notificação no celular: "Joao te cutucou".
-// entregue_em: quando o app do idoso recebeu (assim cada lembrete aparece uma vez só).
-await pool.execute(`
-  CREATE TABLE IF NOT EXISTS lembretes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    de_id INT NOT NULL,
-    para_id INT NOT NULL,
-    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    entregue_em DATETIME NULL,
-    KEY pendentes (para_id, entregue_em),
-    FOREIGN KEY (de_id) REFERENCES usuarios(id) ON DELETE CASCADE,
-    FOREIGN KEY (para_id) REFERENCES usuarios(id) ON DELETE CASCADE
-  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-`).catch((erro) => console.error('Não foi possível criar a tabela lembretes:', erro.code ?? erro.message));
-
+// Lembretes ("cutucar") 
 const SEGUNDOS_ENTRE_LEMBRETES = 60; // evita o familiar mandar vários cutucões seguidos
-
-// POST /familia/lembrete  (só familiar): cutuca a pessoa que ele acompanha
 app.post('/familia/lembrete', autenticar, somenteFamilia, async (req, res) => {
   try {
     const [vinculos] = await pool.execute(
@@ -1119,9 +963,7 @@ app.post('/familia/lembrete', autenticar, somenteFamilia, async (req, res) => {
   }
 });
 
-// GET /lembretes  (só o idoso): lembretes que ainda não chegaram neste celular.
 // Já marca como entregues, para não aparecerem de novo.
-// Responde: { lembretes: [{ id, de: 'Joao', hora: '14:32' }] }
 app.get('/lembretes', autenticar, somenteUsuario, async (req, res) => {
   try {
     const [pendentes] = await pool.execute(
@@ -1146,33 +988,16 @@ app.get('/lembretes', autenticar, somenteUsuario, async (req, res) => {
 
 const DIAS_HISTORICO = 7; // hoje + os 6 dias anteriores ("dias completos")
 
-// 'AAAA-MM-DD' menos n dias, e o dia da semana (0 = domingo). Conta em UTC só para não
-// depender do fuso do computador: as datas aqui são só "dias", sem hora.
 function diaAnterior(iso, n) {
   const [a, m, d] = iso.split('-').map(Number);
   const data = new Date(Date.UTC(a, m - 1, d - n));
   return { iso: data.toISOString().slice(0, 10), semana: data.getUTCDay() };
 }
-
-// '09:00' + 30 min -> '09:30' (para saber se a dose de hoje já está atrasada)
 function somarMinutos(hora, minutos) {
   const [h, m] = hora.split(':').map(Number);
   const total = h * 60 + m + minutos;
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
-
-// GET /familia/historico  (só familiar)
-// Os últimos 7 dias da pessoa acompanhada:
-//   { dono: { nome }, hoje: 'AAAA-MM-DD',
-//     dias: [{ data, semana, doses: [{ hora, nome, situacao }] }]       (do mais antigo para hoje)
-//         situacao: 'tomado' | 'pulado' | 'esquecido' (dia que já passou)
-//                 | 'atrasado' (hoje, passou do horário) | 'pendente' (hoje, ainda vai)
-//     resumo: { tomadas, total },          (só os 6 dias completos, sem hoje)
-//     porRemedio: [{ nome, tomadas, total }],
-//     atencao: [{ tipo, data, hora, nome?, ligacaoConfirmada? }] }  (do mais recente para o mais antigo)
-//         tipo: 'emergencia_samu' | 'emergencia_familia' | 'esquecido' | 'atrasado' | 'pulado'
-// Observação: o cálculo usa os horários ATUAIS de cada remédio. Se um horário foi trocado
-// na edição, os dias anteriores aparecem com o horário novo.
 app.get('/familia/historico', autenticar, somenteFamilia, async (req, res) => {
   try {
     const dono = await donoDosRemedios(req);

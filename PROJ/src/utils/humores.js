@@ -1,6 +1,4 @@
 // Respostas de "Como você está hoje?". Usado na tela do idoso e no painel da família.
-// Os ids são os mesmos da tabela humores (veja HUMORES no server.js). tom = cor em TONS (humorStyles).
-// frase: como aparece para o familiar
 export const HUMORES = [
   { id: 'muito_bem', texto: 'Muito bem', frase: 'Está muito bem', icone: 'emoticon-excited-outline', tom: 'azul' },
   { id: 'bem', texto: 'Bem', frase: 'Está bem', icone: 'emoticon-happy-outline', tom: 'azul' },

@@ -1,16 +1,10 @@
 // Todas as conversas do app com o servidor ficam aqui.
-// Nas telas você usa api.cadastrar(...) sem se preocupar com endereços.
 import Constants from 'expo-constants';
 
 const PORTA_SERVIDOR = 3000;
 const TEMPO_LIMITE_MS = 10000; // desiste se o servidor não responder em 10 segundos
 
 // Descobre onde está o servidor (o backend), sem você precisar digitar o IP:
-//  1) Se existir EXPO_PUBLIC_API_URL no .env.local do app, usa esse valor (manual, tem prioridade).
-//  2) Senão, usa o endereço do computador que está rodando o Expo, que o próprio app já conhece.
-//     Funciona nos dois notebooks sem mudar nada, desde que o backend rode no mesmo computador do Expo.
-//  3) Se nada disso existir, usa localhost (só serve no navegador ou no emulador do iOS).
-// Atenção: com o Expo em modo "tunnel" o passo 2 não serve; use o passo 1.
 function enderecoDoServidor() {
   if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
 
@@ -23,7 +17,6 @@ function enderecoDoServidor() {
 const BASE_URL = enderecoDoServidor();
 
 // Token de quem está logado (o AuthContext chama setAuthToken ao entrar/sair).
-// Vai automaticamente no cabeçalho de todas as requisições.
 let tokenAtual = null;
 export function setAuthToken(token) {
   tokenAtual = token;
@@ -33,10 +26,6 @@ const SEM_CONEXAO =
   'Não foi possível falar com o servidor. Confira se ele está ligado e se o celular está na mesma rede Wi-Fi.';
 
 // Faz a requisição e NUNCA lança erro: sempre devolve
-//   { ok: true, ...corpoDaResposta }                        quando deu certo
-//   { ok: false, status, erro: 'mensagem', campos: {...} }  quando não deu
-// `status` é o código HTTP (ex.: 401 = token inválido). Fica undefined se nem chegou resposta.
-// `campos` traz a mensagem de cada campo com problema (ex.: { telefone: 'Esse telefone já está cadastrado.' })
 async function requisicao(caminho, { metodo = 'GET', corpo, erroPadrao } = {}) {
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
@@ -74,8 +63,6 @@ const cadastrar = (dados) =>
   });
 
 // Login com telefone OU e-mail + senha. Diferente das outras, LANÇA erro
-// (com a mensagem pronta para mostrar na tela), porque é assim que o AuthContext espera.
-// Devolve { token, usuario }.
 export async function login(telefoneOuEmail, senha) {
   const resultado = await requisicao('/login', {
     metodo: 'POST',
@@ -92,16 +79,13 @@ const buscarUsuarioLogado = () => requisicao('/me');
 export const api = {
   cadastrar,
   // Cadastro de familiar, 1º passo: manda os dados do formulário e o servidor envia
-  // um SMS com o código para o celular da pessoa acompanhada.
-  // Devolve { ok: true, segundosParaReenviar } ou { ok: false, erro, campos }
   enviarCodigoFamiliar: (dados) =>
     requisicao('/cadastro/codigo', {
       metodo: 'POST',
       corpo: dados,
       erroPadrao: 'Não foi possível enviar o código. Tente de novo.',
     }),
-  // Esqueci a senha, 1º passo: SMS com o código para o telefone cadastrado.
-  // Devolve { ok: true, segundosParaReenviar } ou { ok: false, erro, campos }
+  // Esqueci a senha, 1º passo: SMS com o código para o telefone cadastrado
   pedirCodigoSenha: (telefone) =>
     requisicao('/senha/codigo', {
       metodo: 'POST',

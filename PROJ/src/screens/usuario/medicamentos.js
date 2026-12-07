@@ -2,18 +2,14 @@ import { useEffect, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-
 import { useAlturaBarra } from '../../components/BarraInferior';
 import { useMedicamentos } from '../../contexts/medicamentosContext';
 import { cores } from '../../styles/tema';
 import { corMedicamentos as COR, estilosMedicamentos as estilos } from '../../styles/usuario/medicamentosStyles';
 
-const MESES = [
-  'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
-  'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',
-];
+const MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO','JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO',];
 
-// ---------- Anel de progresso (só com Views, sem biblioteca extra) ----------
+//Anel de progresso (só com Views, sem biblioteca extra) 
 function AnelProgresso({ progresso, tamanho = 56, espessura = 6, children }) {
   const p = Math.max(0, Math.min(1, progresso));
   const metade = tamanho / 2;
@@ -65,10 +61,7 @@ function AnelProgresso({ progresso, tamanho = 56, espessura = 6, children }) {
 // Quanto tempo o "Desfazer" fica na tela. Longo de propósito: idosos leem e reagem com mais calma.
 const TEMPO_DESFAZER_MS = 15000;
 
-// ---------- Confirmação de exclusão ----------
-// Janela própria (e não o Alert do sistema) para ter letra e botões grandes.
-// Diz o nome do remédio e o que acontece, e os botões dizem a ação ("Sim, excluir" / "Não, manter"),
-// em vez de um "OK" que não explica nada. A opção segura vem por último, fácil de achar.
+// Confirmação de exclusão
 function ConfirmarExclusao({ alvo, horarios, aoConfirmar, aoCancelar }) {
   return (
     <Modal visible={!!alvo} transparent animationType="fade" onRequestClose={aoCancelar}>

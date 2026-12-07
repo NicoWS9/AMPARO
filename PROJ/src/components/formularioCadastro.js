@@ -2,18 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {View, Text, ScrollView, Pressable, StatusBar, KeyboardAvoidingView, Platform,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import CabecalhoCadastro from './cabecalhoCadastro';
 import CampoTexto from './campoTexto';
 import { cores, estilosComuns } from '../styles/tema';
 import { estilosCadastro } from '../styles/entrada/cadastroStyles';
 import { formatarTelefone } from '../utils/formularios';
 
-//Estado e envio
-//   inicial     - valores iniciais dos campos
-//   validar     - (dados) => { campo: 'mensagem' }  ({} se estiver tudo certo)
-//   montar      - (dados) => objeto pronto para mandar ao servidor
-//   onCadastrar - (pacote) => Promise<{ ok, erro, campos }> (vem do fluxoEntrada)
 export function useFormularioCadastro({ inicial, validar, montar, onCadastrar }) {
   const [dados, setDados] = useState(inicial);
   const [erros, setErros] = useState({});
@@ -32,8 +26,6 @@ export function useFormularioCadastro({ inicial, validar, montar, onCadastrar })
   };
 
   // Erros do servidor: aparecem embaixo do campo certo. Se algum não tiver
-  // campo na tela (ex.: 'perfil'), mostra a mensagem geral para não sumir.
-  // Exportada também para a etapa do código do familiar usar.
   const mostrarErros = (resultado) => {
     if (!ativo.current) return;
     const doServidor = resultado.campos ?? {};
@@ -52,7 +44,6 @@ export function useFormularioCadastro({ inicial, validar, montar, onCadastrar })
     const novos = validar(dados);
     setErros(novos);
     if (Object.keys(novos).length > 0) return;
-
     enviandoRef.current = true;
     setErroGeral('');
     setEnviando(true);
@@ -69,11 +60,7 @@ export function useFormularioCadastro({ inicial, validar, montar, onCadastrar })
   return { dados, erros, mudar, enviando, erroGeral, cadastrar, mostrarErros };
 }
 
-// ---------- Nome, telefone, e-mail e senha ----------
-//   exemploNome    - placeholder do nome
-//   rotuloTelefone - rótulo do telefone
-//   dicaSenha      - texto de ajuda da senha
-//   aoTerminarSenha - chamado no "próximo" do teclado depois da senha (se não vier, o botão é "ok")
+// Nome, telefone, e-mail e senha 
 export function CamposBasicos({
   dados,
   erros,
@@ -159,30 +146,13 @@ export function CamposBasicos({
 }
 
 // ---------- Moldura da tela ----------
-//   familia, titulo, subtitulo - repassados ao CabecalhoCadastro
-//   enviando, erroGeral, onCriar - vêm do useFormularioCadastro
-//   onVoltar, onTenhoConta      - navegação (ou use `navigation`: goBack / 'Login')
-//   onTrocarPerfil + textoTrocarPerfil - link opcional para o outro tipo de cadastro
-//   children - os campos do formulário
-export function TelaCadastro({
-  navigation,
-  familia,
-  titulo,
-  subtitulo,
-  enviando,
-  erroGeral,
-  onCriar,
-  onVoltar,
-  onTenhoConta,
-  onTrocarPerfil,
-  textoTrocarPerfil,
-  textoBotao = 'Criar conta',          // o familiar usa "Enviar código"
+export function TelaCadastro({ navigation, familia, titulo, subtitulo, enviando, erroGeral, onCriar, onVoltar, onTenhoConta, onTrocarPerfil, textoTrocarPerfil,
+  textoBotao = 'Criar conta',        
   textoEnviando = 'Criando conta...',
   children,
 }) {
   const voltar = onVoltar ?? (() => navigation?.goBack());
   const tenhoConta = onTenhoConta ?? (() => navigation?.navigate('Login'));
-
   return (
     <SafeAreaView style={estilosComuns.telaCreme}>
       <StatusBar barStyle="dark-content" backgroundColor={cores.fundoCreme} />

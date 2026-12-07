@@ -1,14 +1,7 @@
 // Recebe os lembretes ("cutucões") que a família manda pelo painel.
-// Não desenha nada na tela: só pergunta ao servidor de tempos em tempos e, se tiver
-// lembrete novo, mostra uma notificação no celular ("Joao te cutucou 👋").
-//
-// Limitação: o código do app só roda com o app ABERTO (ou recém-minimizado).
-// Com o app fechado, o lembrete fica guardado no servidor e aparece assim que a pessoa abrir.
-// Para chegar com o app fechado seria preciso notificação push (precisa de um build próprio do app).
 import { useEffect } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-
 import { api } from '../services/api';
 
 const SEGUNDOS_ENTRE_BUSCAS = 30;
@@ -38,8 +31,6 @@ async function mostrarNotificacao(lembrete) {
         data: { tipo: 'lembrete' }, // o alarmes.js usa isso para mostrar como aviso normal
         sound: 'default',
       },
-      // Sem data nem tempo = mostra NA HORA. Não pode ser agendado (nem para daqui a 1 segundo):
-      // o agendarAlarmes cancela tudo o que está agendado e apagaria o cutucão antes de aparecer.
       trigger: { channelId: CANAL },
     });
   } catch {
@@ -58,8 +49,6 @@ async function buscar() {
 
 export default function LembretesFamilia() {
   useEffect(() => {
-    // (a permissão de notificação já é pedida pelo alarme de remédio)
-
     buscar();
     const relogio = setInterval(() => {
       if (AppState.currentState === 'active') buscar();

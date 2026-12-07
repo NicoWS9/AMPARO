@@ -1,38 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, Switch, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-
 import CampoTexto from '../../components/campoTexto';
 import { api } from '../../services/api';
 import { useContagemRegressiva } from '../../utils/contagemRegressiva';
 import { estilosMedicamentos } from '../../styles/usuario/medicamentosStyles';
-import {
-  CamposBasicos,
-  TelaCadastro,
-  useFormularioCadastro,
-} from '../../components/formularioCadastro';
+import { CamposBasicos, TelaCadastro, useFormularioCadastro,} from '../../components/formularioCadastro';
 import { cores, estilosComuns } from '../../styles/tema';
 import { estilosCadastro } from '../../styles/entrada/cadastroStyles';
-import {
-  formatarTelefone,
-  somenteNumeros,
-  telefoneValido,
-  validarDadosBasicos,
-  montarDadosBasicos,
-} from '../../utils/formularios';
+import { formatarTelefone, somenteNumeros, telefoneValido, validarDadosBasicos, montarDadosBasicos,} from '../../utils/formularios';
 
-// Mesma lista do backend (BACKEND/validacoes.js): se mudar aqui, mude lá também.
+// Mesma lista do backend 
 const PARENTESCOS = ['Filho(a)', 'Neto(a)', 'Cônjuge', 'Irmão(ã)', 'Cuidador(a)', 'Outro'];
 
-const VAZIO = {
-  nome: '',
-  telefone: '',
-  email: '',
-  senha: '',
-  parentesco: '',
-  telefoneAcompanhado: '',
-  recebeAlertas: true,
-};
+const VAZIO = {nome: '', telefone: '', email: '', senha: '', parentesco: '', telefoneAcompanhado: '', recebeAlertas: true,};
 
 function validar(dados) {
   const erros = validarDadosBasicos(dados);
@@ -54,17 +35,6 @@ const montar = (dados) => ({
 });
 
 // Cadastro de familiar / cuidador (perfil "familia").
-// Props (todas opcionais):
-//   onCadastrar(dados) - chamada quando o formulário está certo (pode devolver uma Promise
-//       com { ok, erro, campos }: os erros do servidor aparecem na tela). `dados` já vem pronto para o banco:
-//       { nome, telefone, email (ou null), senha, perfil: 'familia',
-//         parentesco, telefoneAcompanhado (só números), recebeAlertas (true/false) }
-//       -> os três últimos alimentam a tabela vinculos_familia
-//   onVoltar, onTenhoConta, onTrocarPerfil - navegação (ou use `navigation`: goBack / 'Login')
-//
-// A conta é criada em 2 passos (a pessoa acompanhada precisa concordar):
-//   1) "Enviar código": o servidor manda um SMS com um código para o celular DELA.
-//   2) O familiar pede o código para ela, digita aqui, e aí sim chamamos onCadastrar.
 export default function CadastroFamiliar({ onCadastrar, ...navegacao }) {
   // Dados já conferidos que esperam o código. Enquanto não for null, a janela do código fica aberta.
   const [pendente, setPendente] = useState(null);
@@ -81,7 +51,6 @@ export default function CadastroFamiliar({ onCadastrar, ...navegacao }) {
   const acompanhadoRef = useRef(null);
 
   // 2º passo: se o erro não for no código (ex.: telefone já cadastrado),
-  // fecha a janela e mostra o erro no formulário.
   const aoErrarFora = (resultado) => {
     setPendente(null);
     form.mostrarErros(resultado);
@@ -182,12 +151,7 @@ export default function CadastroFamiliar({ onCadastrar, ...navegacao }) {
   );
 }
 
-// ---------- Janela do código (2º passo) ----------
-//   pendente   - { pacote, segundos } quando o SMS foi enviado; null deixa a janela fechada
-//   telefone   - telefone da pessoa acompanhada, para mostrar para onde foi o SMS
-//   onCadastrar - cria a conta de verdade (vem do fluxoEntrada)
-//   onFechar   - "Corrigir meus dados"
-//   onErroFora - erro que não é do código: a tela do formulário mostra
+// Janela do código 
 function JanelaCodigo({ pendente, telefone, onCadastrar, onFechar, onErroFora }) {
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState('');

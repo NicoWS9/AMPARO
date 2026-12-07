@@ -1,15 +1,9 @@
 // Tela cheia "Hora do remédio" + tudo o que liga os alarmes do celular ao app:
-//  - agenda os alarmes dos próximos dias sempre que a lista de remédios muda;
-//  - quando a pessoa toca no aviso, abre esta tela;
-//  - quando toca num botão do aviso (Tomei / Adiar / Pular), já registra sem abrir a tela;
-//  - com o app aberto na hora do remédio, a tela aparece sozinha.
-// Tomei e Pular vão para o servidor, então aparecem no Início, em Medicamentos e na Agenda.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, Modal, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
-
 import AneisDecorativos from './aneisDecorativos';
 import { useMedicamentos } from '../contexts/medicamentosContext';
 import { api } from '../services/api';
@@ -29,7 +23,7 @@ export default function AlarmeRemedio() {
     prepararAlarmes().then(setPermitido).catch(() => {});
   }, []);
 
-  // Reagenda sempre que a lista muda (abrir o app, cadastrar, excluir, tomar, pular)
+  // Reagenda sempre que a lista muda
   useEffect(() => {
     if (!permitido) return;
     const registradasHoje = new Set(medicamentos.filter((m) => m.tomado || m.pulado).map((m) => m.id));
@@ -47,7 +41,7 @@ export default function AlarmeRemedio() {
     setFila((atual) => (atual.some((d) => d.horarioId === dose.horarioId) ? atual : [...atual, dose]));
   const tirar = (dose) => setFila((atual) => atual.filter((d) => d.horarioId !== dose.horarioId));
 
-  // O que fazer com cada escolha (vale para a tela e para os botões do aviso)
+  // O que fazer com cada escolha 
   const escolher = useCallback(
     async (acao, dose) => {
       tirar(dose);

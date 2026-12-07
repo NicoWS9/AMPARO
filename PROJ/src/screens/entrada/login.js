@@ -1,14 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  ScrollView,
-  StatusBar,
-  Platform,
-} from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, KeyboardAvoidingView, ScrollView, StatusBar, Platform,} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CampoTexto from '../../components/campoTexto';
@@ -18,11 +9,7 @@ import { cores, estilosComuns } from '../../styles/tema';
 import { estilosCadastro } from '../../styles/entrada/cadastroStyles';
 import { estilosEntrada } from '../../styles/entrada/entradaStyles';
 
-// Tela de login, com o mesmo visual do cadastro (fundo creme, azul-marinho e dourado).
-// Props (vêm do fluxoEntrada):
-//   onVoltar       - seta do topo
-//   onCriarConta   - link "Criar conta" do rodapé
-//   onEsqueciSenha - link "Esqueci minha senha"
+// Tela de login
 export default function Login({ onVoltar, onCriarConta, onEsqueciSenha }) {
   const { entrar } = useAuth();
   const [login, setLogin] = useState(''); // telefone ou e-mail
@@ -44,7 +31,6 @@ export default function Login({ onVoltar, onCriarConta, onEsqueciSenha }) {
     setCarregando(true);
     try {
       // O AuthContext manda para o servidor (POST /login), que confere no banco
-      // e devolve um token. Ao dar certo, o App troca a tela sozinho (usuario deixa de ser null).
       await entrar(login.trim(), senha);
     } catch (e) {
       setErro(e.message); // a mensagem já vem pronta do servidor (ex.: senha incorreta)
